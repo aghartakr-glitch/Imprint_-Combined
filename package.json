@@ -1,0 +1,15 @@
+{
+  "name": "imprint-combined",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "install:all": "npm install && npm --prefix apps/cover install && npm --prefix apps/text install && npm --prefix apps/image-text install",
+    "dev": "node scripts/dev.mjs",
+    "dev:landing": "vite",
+    "build:landing": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^8.0.12"
+  }
+}

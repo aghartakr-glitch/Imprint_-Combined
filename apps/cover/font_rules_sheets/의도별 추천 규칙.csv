@@ -1,0 +1,21 @@
+﻿사용자 제작 의도,한글 제목 후보,한글 본문·보조 후보,영문 후보,서체 1개 통일 후보,추천 로직·주의
+차분하고 지적인,"Noto Serif KR, Hahmlet, Bookk Myungjo","Pretendard, 42dot Sans, IBM Plex Sans KR","Baskerville MT Std, Adobe Garamond Pro",Noto Serif KR 또는 Hahmlet,장식보다 여백·행간·굵기 차이로 위계 구성
+문학적이고 서정적인,"Diphylleia, Song Myung, Gowun Batang","Gowun Batang, KoPubWorldBatang, Noto Serif KR","Adobe Garamond Pro, Baskerville MT Std",Gowun Batang,"제목은 감성 서체, 본문은 안정적인 명조로 분리"
+고전적이고 권위 있는,"조선굵은명조, Song Myung, Hahmlet","조선신명조, KoPubWorldBatang, Noto Serif KR","Baskerville MT Std, Times, Adobe Garamond Pro",Hahmlet 또는 Noto Serif KR,강한 명조 제목과 정돈된 본문 조합
+현대적이고 중립적인,"42dot Sans, Paperlogy, Pretendard","Pretendard, Paperlogy, IBM Plex Sans KR","Helvetica Neue LT Std, Univers, Frutiger",Paperlogy 또는 Pretendard,특이한 장식 없이 굵기·자폭·그리드 중심
+건축적이고 모더니즘적인,"ARCHISCULPTURE_v380, MapoDPP, Paperlogy","Pretendard, 42dot Sans, IBM Plex Sans KR","FuturaEF, Univers, Helvetica Neue LT Std",Univers 또는 Paperlogy,"실험 제목은 짧게, 본문은 중립 고딕"
+도시적이고 단단한,"Daegu Bukseongro, Yeongdo, MapoDPP","Pretendard, ChosunilboNM, Paperlogy","Gotham, ITC Franklin Gothic LT, Univers",Paperlogy,압축·굵은 제목과 구조적인 정보 체계
+신문·다큐멘터리·기록,"조선견고딕, 조선로고체, Chosun Centennial","ChosunilboNM, 조선신명조, 조선가는고딕","News Gothic Std, Times Europa, ITC Franklin Gothic LT",ChosunilboNM+조선가는고딕,"객관적 톤, 좁은 칼럼, 캡션·날짜·번호 강조"
+학술·연구·보고서,"Hahmlet, Noto Serif KR, IBM Plex Sans KR","KoPubWorldBatang, Noto Serif KR, IBM Plex Sans KR","IBM Plex Serif, Times, Frutiger",Noto Serif KR 또는 IBM Plex Sans KR,"본문 가독성 최우선, 특수 제목 서체 자동 배제"
+기술·데이터·시스템,"Hungeul, DungGeunMo, D2Coding ligature","IBM Plex Sans KR, 42dot Sans, Pretendard","OCRA, OCRB, IBM Plex Serif, Univers",IBM Plex Sans KR,코드·데이터 부분에만 모노/OCR 서체 사용
+패션·사진·고급 문화,"Grandiflora One, designhouse OTF, Diphylleia","Noto Serif KR, Pretendard, Gowun Batang","Didot LT Std, Optima, Baskerville MT Std",Noto Serif KR,"고대비 제목은 크게, 작은 본문에는 사용하지 않기"
+따뜻하고 인간적인,"Gowun Batang, Sunflower, Diphylleia","Gowun Batang, Sunflower, Bookk Myungjo","Gill Sans MT, Optima, LucidaBrightEF",Gowun Batang 또는 Sunflower,부드러운 획과 넉넉한 행간을 사용
+밝고 친근한,"Sunflower, HS여름물빛체 2.0, Kirang Haerang","Pretendard, Paperlogy, Gowun Batang","LucidaCasualEF, Gill Sans MT, Frutiger",Sunflower,제목의 개성은 유지하되 본문은 단순하게
+레트로 디지털·게임,"DungGeunMo, Hungeul, Gugi","Pretendard, IBM Plex Sans KR, D2Coding ligature","OCRA, OCRB, Letter Gothic MT",D2Coding ligature,픽셀/OCR은 제목·번호·코드에만 제한
+지역·도시·아카이브,"Daegu Dongseongro, Daegu Bukseongro, Yeongdo","ChosunilboNM, Pretendard, KoPubWorldBatang","News Gothic Std, Times Europa, Franklin Gothic LT",ChosunilboNM,"지역 서체는 제목, 본문은 기록형 서체"
+전통·역사·고전,"조선궁서체, 조선굵은명조, Song Myung","조선신명조, KoPubWorldBatang, ChosunilboNM","Baskerville MT Std, Times, LucidaBlackletterEF",조선신명조,궁서·블랙레터는 짧은 상징 텍스트에만 사용
+실험적이고 전위적인,"ARCHISCULPTURE_v380, Thorn Font, sharp-point","Pretendard, 42dot Sans, Noto Serif KR","LucidaBlackletterEF, OCRA, Didot LT Std",권장하지 않음,"오독 방지를 위해 제목 1~5단어, 본문은 중립 서체"
+조밀한 다단 편집,"Yeongdo, 페어 큰부리새, MapoDPP","조선가는고딕, PyeongChang, KoPubWorldBatang","Univers Condensed, News Gothic Std, LucidaBrightNarEF",PyeongChang 또는 Univers,"압축 서체는 제목·캡션, 본문 자폭은 지나치게 좁히지 않기"
+기업·브랜드·공공,"Paperlogy, 42dot Sans, Gmarket Sans TTF","Pretendard, IBM Plex Sans KR, Paperlogy","Helvetica Neue LT Std, Frutiger, Univers",Paperlogy 또는 IBM Plex Sans KR,일관된 굵기 체계와 명확한 정보 위계
+어린이·교육,"Kirang Haerang, Sunflower, HS여름물빛체 2.0","Sunflower, Pretendard, 조선굴림체","Gill Sans MT, LucidaCasualEF, Frutiger",Sunflower,"제목은 친근하게, 긴 본문은 단순하고 넓게"
+공포·위기·강한 메시지,"Thorn Font, Black Han Sans, 조선견고딕","Pretendard, Noto Serif KR, ChosunilboNM","LucidaBlackletterEF, ITC Franklin Gothic LT",권장하지 않음,강한 서체는 한 요소에만 쓰고 나머지는 중립화

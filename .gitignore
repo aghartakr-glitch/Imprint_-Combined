@@ -1,0 +1,14 @@
+node_modules
+dist
+*.log
+.env
+.env.local
+.env.*.local
+secrets/
+outputs/
+uploads/
+logs/
+tmp/
+debug/
+.DS_Store
+.claude/

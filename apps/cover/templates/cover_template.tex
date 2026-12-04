@@ -1,0 +1,78 @@
+% !TEX program = xelatex
+% =====================================================================
+% Imprint(Cover) — 표지 본문 템플릿 (.tex)
+% 본문 Imprint의 main.tex 와 같은 계열 구조.
+% cover_style.sty 를 불러와 앞표지 1면을 조판한다.
+% PLACEHOLDER 토큰(이중 중괄호 표기)은 표지 생성 시 src/core/generate.js 가 실제 값으로 치환한다.
+% 반드시 xelatex로 컴파일해야 함 — fontspec/xeCJK는 XeTeX 전용이라 pdflatex/latex로는
+% "Fatal Package fontspec Error: requires XeTeX or LuaTeX" 에러가 난다.
+% PDF 컴파일: xelatex cover.tex   (절대 pdflatex 아님)
+% =====================================================================
+\documentclass{article}
+\usepackage{cover_style}   % 같은 폴더의 cover_style.sty
+
+\pagestyle{empty}
+
+\begin{document}
+
+% ── blocks 모드(2026-06-30~) ────────────────────────────────────────
+% AI가 새 자유배치 스키마(blocks[])로 응답하면 이 섹션 하나만 쓴다 — 텍스트마다
+% 그리드 칸/행 좌표가 독립적이라 옛 슬롯형 섹션처럼 제목/부제/저자가 위→아래로
+% 고정된 순서로 나오지 않는다. generate.js의 buildBlocksLatex()가 만든 코드를
+% 그대로 끼워 넣는다.
+{{#BLOCKS_MODE}}
+{{TEXT_BLOCKS_LATEX}}
+{{/BLOCKS_MODE}}
+
+{{#BLOCKS_MODE_OFF}}
+% ── 제목 ─────────────────────────────────────────────────────────────
+% title_effect가 켜져 있으면(글자단위 효과) TikZ로 글자를 하나씩 배치하고,
+% 꺼져 있으면 기존처럼 \CoverTitle 블록 하나로 렌더링한다.
+{{#TITLE_EFFECT_ON}}
+\begin{textblock}{ {{TITLE_BLOCK_WIDTH}} }({{TITLE_X}},{{TITLE_Y}})
+{{TITLE_EFFECT_TIKZ}}
+\end{textblock}
+{{/TITLE_EFFECT_ON}}
+{{#TITLE_EFFECT_OFF}}
+\begin{textblock}{ {{TITLE_BLOCK_WIDTH}} }({{TITLE_X}},{{TITLE_Y}})
+  \CoverTitle{{{TITLE}}}
+\end{textblock}
+{{/TITLE_EFFECT_OFF}}
+
+% ── 부제 (선택) ──────────────────────────────────────────────────────
+{{#SUBTITLE_SHOW}}
+\begin{textblock}{ {{SUBTITLE_BLOCK_WIDTH}} }({{SUBTITLE_X}},{{SUBTITLE_Y}})
+  \CoverSubtitle{{{SUBTITLE}}}
+\end{textblock}
+{{/SUBTITLE_SHOW}}
+
+% ── 저자 / 편집자 (선택) ──────────────────────────────────────────────
+{{#AUTHOR_SHOW}}
+\begin{textblock}{ {{AUTHOR_BLOCK_WIDTH}} }({{AUTHOR_X}},{{AUTHOR_Y}})
+  \CoverAuthor{{{AUTHOR}}}
+\end{textblock}
+{{/AUTHOR_SHOW}}
+
+% ── 요약 한 문장 (선택) ──────────────────────────────────────────────
+{{#SUMMARY_SHOW}}
+\begin{textblock}{ {{SUMMARY_BLOCK_WIDTH}} }({{SUMMARY_X}},{{SUMMARY_Y}})
+  \CoverSummary{{{SUMMARY}}}
+\end{textblock}
+{{/SUMMARY_SHOW}}
+
+% ── 키워드 / 태그 (선택) ──────────────────────────────────────────────
+{{#KEYWORDS_SHOW}}
+\begin{textblock}{ {{KEYWORDS_BLOCK_WIDTH}} }({{KEYWORDS_X}},{{KEYWORDS_Y}})
+  \CoverKeywords{{{KEYWORDS}}}
+\end{textblock}
+{{/KEYWORDS_SHOW}}
+
+% ── 출판사 / 프로젝트명 (선택) ────────────────────────────────────────
+{{#PUBLISHER_SHOW}}
+\begin{textblock}{ {{PUBLISHER_BLOCK_WIDTH}} }({{PUBLISHER_X}},{{PUBLISHER_Y}})
+  \CoverPublisher{{{PUBLISHER}}}
+\end{textblock}
+{{/PUBLISHER_SHOW}}
+{{/BLOCKS_MODE_OFF}}
+
+\end{document}

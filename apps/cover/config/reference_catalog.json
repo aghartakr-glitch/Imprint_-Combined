@@ -1,0 +1,112 @@
+[
+  {
+    "filename": "00d8c3bedff19420f2d839db02b8025f.jpg",
+    "moods": ["현대적인", "실험적인", "정보적인"],
+    "font": "sans",
+    "density": "많은 정보",
+    "gridStrict": 0.7,
+    "composition": "asymmetric",
+    "whitespace": 0.15,
+    "contrast": 0.9,
+    "note": "흑백 반전 배경, 멀티 컬럼 본문 블록, 비대칭 2단 그리드, 정보 밀도 높음"
+  },
+  {
+    "filename": "13c3c8847770ad7f3341d039a169aeef.jpg",
+    "moods": ["실험적인", "날카로운", "현대적인"],
+    "font": "sans",
+    "density": "적은 정보",
+    "gridStrict": 0.3,
+    "composition": "asymmetric",
+    "whitespace": 0.5,
+    "contrast": 0.85,
+    "note": "단색 배경에 제목이 페이지를 꽉 채움, 좌상단 정렬, 큰 굵은 산세리프"
+  },
+  {
+    "filename": "23f9544f151d2ebca553c9dd80099f3a.jpg",
+    "moods": ["여백이 많은", "차분한", "정보적인"],
+    "font": "serif",
+    "density": "아주 적은 정보",
+    "gridStrict": 0.2,
+    "composition": "spread",
+    "whitespace": 0.85,
+    "contrast": 0.3,
+    "note": "넓은 여백 위에 텍스트 블록을 흩뿌림, 모노스페이스 메타데이터 + 세리프 본문 혼용"
+  },
+  {
+    "filename": "2a84aacfde8cb3107847e62068a52bb8.jpg",
+    "moods": ["날카로운", "현대적인", "실험적인"],
+    "font": "sans",
+    "density": "보통",
+    "gridStrict": 0.8,
+    "composition": "grouped",
+    "whitespace": 0.4,
+    "contrast": 0.8,
+    "note": "흰 배경, 강한 색 포인트(레드), 3열 이미지 스트립 + 굵은 헤드라인, 명확한 컬럼 그리드"
+  },
+  {
+    "filename": "4729f6b0cd79ef9e3a788c3379166dbf.jpg",
+    "moods": ["낯선", "실험적인", "무거운"],
+    "font": "serif",
+    "density": "보통",
+    "gridStrict": 0.25,
+    "composition": "asymmetric",
+    "whitespace": 0.3,
+    "contrast": 0.9,
+    "note": "흑백 반전, 스크립트체+굵은 산세리프 혼합, 텍스트 블록이 계단식으로 흩어짐"
+  },
+  {
+    "filename": "56433d0155bcf6f001ae784e667775ac.jpg",
+    "moods": ["학술적인", "정보적인", "단정한"],
+    "font": "serif",
+    "density": "많은 정보",
+    "gridStrict": 0.9,
+    "composition": "symmetric",
+    "whitespace": 0.45,
+    "contrast": 0.5,
+    "note": "잡지/에디토리얼 스프레드, 세리프 헤드라인 + 멀티 컬럼 본문, 명확한 모듈러 그리드"
+  },
+  {
+    "filename": "0532424544d4684fcce183460fb3a9ec.jpg",
+    "moods": ["차분한", "현대적인", "여백이 많은"],
+    "font": "sans",
+    "density": "아주 적은 정보",
+    "gridStrict": 0.6,
+    "composition": "symmetric",
+    "whitespace": 0.8,
+    "contrast": 0.35,
+    "note": "한글/영문 병기 미니멀 표지, 중앙 정렬, 넓은 여백"
+  },
+  {
+    "filename": "109e99520b2392ac9e062dc77db5c94c.jpg",
+    "moods": ["학술적인", "실험적인", "밀도가 높은"],
+    "font": "sans",
+    "density": "아주 많은 정보",
+    "gridStrict": 0.95,
+    "composition": "grouped",
+    "whitespace": 0.1,
+    "contrast": 0.6,
+    "note": "초소형 텍스트가 빽빽한 멀티 컬럼 그리드를 이뤄 큰 글자 형태를 만듦"
+  },
+  {
+    "filename": "7c1a7ae05dca45646afe6a9e3306db44.jpg",
+    "moods": ["조용한", "차분한", "여백이 많은"],
+    "font": "sans",
+    "density": "아주 적은 정보",
+    "gridStrict": 0.5,
+    "composition": "symmetric",
+    "whitespace": 0.9,
+    "contrast": 0.25,
+    "note": "단색 천 재질 표지, 제목 한 줄만 작게, 극단적인 여백"
+  },
+  {
+    "filename": "59fb3bc22721f01baec89e44f50efcdd.jpg",
+    "moods": ["고전적인", "문학적인", "조용한"],
+    "font": "serif",
+    "density": "적은 정보",
+    "gridStrict": 0.5,
+    "composition": "asymmetric",
+    "whitespace": 0.6,
+    "contrast": 0.3,
+    "note": "스테이플 제본 독립출판물, 세리프 이탤릭, 좌측 정렬, 차분한 색조"
+  }
+]

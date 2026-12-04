@@ -1,0 +1,42 @@
+{
+  "_comment": "Imprint(Cover) 기본/폴백 표지 파라미터. v0.2.0부터 실제 값은 자연어 입력 → src/core/resolveParams.js 가 산출한다. 이 파일은 산출 실패 시 폴백과 단위 참고용. 단위: mm(여백/위치), pt(크기).",
+  "version": "0.1.0",
+  "page": {
+    "page_size": "A5",
+    "page_width_mm": 148,
+    "page_height_mm": 210
+  },
+  "margins_mm": {
+    "margin_top": 20,
+    "margin_bottom": 20,
+    "margin_left": 18,
+    "margin_right": 18
+  },
+  "grid": {
+    "grid_columns": 6,
+    "baseline_grid_pt": 12
+  },
+  "positions_mm": {
+    "title_position_x": 18,
+    "title_position_y": 60,
+    "subtitle_position_x": 18,
+    "subtitle_position_y": 80,
+    "author_position_x": 18,
+    "author_position_y": 180
+  },
+  "typography": {
+    "title_font_size_pt": 48,
+    "subtitle_font_size_pt": 20,
+    "author_font_size_pt": 14,
+    "body_font_size_pt": 10,
+    "title_line_height_pt": 52,
+    "subtitle_line_height_pt": 24,
+    "letter_spacing": 0,
+    "text_align": "left",
+    "font_family": "Pretendard"
+  },
+  "meta": {
+    "image_used": false,
+    "style_keywords": []
+  }
+}

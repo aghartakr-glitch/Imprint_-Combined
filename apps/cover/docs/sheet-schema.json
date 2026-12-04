@@ -1,0 +1,41 @@
+{
+  "version": "0.6.0",
+  "project": "Imprint(Cover) Record",
+  "spreadsheet_id": "19v7njBnEpjQ0yVTElqzZkfMv1bO4DWLSomGh4Pv9e4Q",
+  "description": "실제 구글시트(Imprint(Cover))의 헤더를 그대로 옮긴 스키마. 탭 이름/칸 순서는 시트 원본과 1:1 일치해야 한다 — 임의로 칸을 추가하지 않는다.",
+  "id_rules": {
+    "run_id": "run_YYYYMMDD_HHMMSS",
+    "feedback_id": "fb_YYYYMMDD_HHMMSS",
+    "freeze_header_row": true
+  },
+  "tabs": [
+    {
+      "name": "Experiment_Log_실험기록",
+      "headers": ["Run ID / 실험 ID", "Timestamp / 생성 시간", "Status / 상태", "Experiment Type / 실험 유형", "Parent Run ID / 원본 실험 ID", "User Action / 사용자 행동", "Output Folder / 출력 폴더", "TEX File / TEX 파일", "STY File / STY 파일", "PDF File / PDF 파일", "Notes / 메모"]
+    },
+    {
+      "name": "User_Input_사용자입력",
+      "headers": ["Run ID / 실험 ID", "Title / 제목", "Subtitle / 부제", "Author / 저자", "Editor / 편집자", "Publisher / 출판사", "Project Name / 프로젝트명", "Summary / 요약문", "Book Info / 책 정보", "Keywords / 키워드", "Book Type / 책 종류", "Genre Description / 장르·내용 성격", "Size Feeling / 판형 감각", "Cover Mood / 표지 분위기", "Information Density / 정보 밀도", "Title Treatment / 제목 처리 방식", "Layout Direction / 레이아웃 방향", "Typography Feeling / 타이포그래피 감각", "Reference Style / 참고 스타일", "User Free Prompt / 자유 입력"],
+      "note": "Title Treatment/Layout Direction은 구버전 드롭다운 UI 전용 칸 — 지금 입력 경로가 없으므로 항상 빈칸."
+    },
+    {
+      "name": "System_Interpretation_시스템해석",
+      "headers": ["Run ID / 실험 ID", "Interpreted Book Type / 해석된 책 종류", "Interpreted Genre / 해석된 장르", "Interpreted Mood / 해석된 분위기", "Interpreted Density / 해석된 정보 밀도", "Interpreted Size / 해석된 판형", "Interpreted Layout / 해석된 레이아웃", "Interpreted Typography / 해석된 타이포그래피", "Design Direction Summary / 디자인 방향 요약", "Design Rationale / 디자인 판단 근거", "Unclear Points / 불명확한 부분", "System Notes / 시스템 메모"],
+      "note": "Interpreted Genre/Design Rationale은 AI 경로일 때 aiDesign.genre/aiDesign.rationale(실제 LLM 설명) 그대로. engine·title_scale·density_scale 같은 디버그값은 System Notes에 한 줄로 압축."
+    },
+    {
+      "name": "Design_Parameters_디자인값",
+      "headers": ["Run ID / 실험 ID", "Page Size Name / 판형 이름", "Width MM / 가로 mm", "Height MM / 세로 mm", "Margin Top / 위 여백", "Margin Bottom / 아래 여백", "Margin Left / 왼쪽 여백", "Margin Right / 오른쪽 여백", "Grid Columns / 그리드 컬럼 수", "Baseline Grid / 기준선 그리드", "Title X / 제목 X 위치", "Title Y / 제목 Y 위치", "Subtitle X / 부제 X 위치", "Subtitle Y / 부제 Y 위치", "Author X / 저자 X 위치", "Author Y / 저자 Y 위치", "Title Font Size / 제목 크기", "Title Line Height / 제목 행간", "Subtitle Font Size / 부제 크기", "Subtitle Line Height / 부제 행간", "Author Font Size / 저자 크기", "Body Font Size / 본문 크기", "Letter Spacing / 자간", "Text Align / 정렬", "Font Family / 서체", "Font Weight / 굵기", "White Space Ratio / 여백 비율", "Layout Density Score / 레이아웃 밀도 점수", "Parameter Notes / 파라미터 메모"],
+      "note": "Body Font Size는 표지에 본문 활자가 없으므로 항상 빈칸. White Space Ratio ← _derived.whitespace, Layout Density Score ← _derived.gridStrict."
+    },
+    {
+      "name": "Code_Output_코드출력",
+      "headers": ["Run ID / 실험 ID", "TEX Filename / TEX 파일명", "STY Filename / STY 파일명", "Generated TEX Code / 생성된 TEX 코드", "Generated STY Code / 생성된 STY 코드", "Content Text / 본문 텍스트", "Title Block Code / 제목 블록 코드", "Subtitle Block Code / 부제 블록 코드", "Author Block Code / 저자 블록 코드", "Margin Code / 여백 코드", "Grid Code / 그리드 코드", "Compile Status / 컴파일 상태", "Compile Error / 컴파일 오류"],
+      "note": "Title/Subtitle/Author Block Code는 cover.tex에서 해당 \\begin{textblock}...\\end{textblock} 구간만 정규식으로 추출. Margin/Grid Code는 cover_style.sty의 \\geometry{...} 블록을 추출. Compile Status/Error는 컴파일을 실행한 경우에만 채움(생성만 했을 때는 빈칸)."
+    },
+    {
+      "name": "Feedback_Percent_퍼센트피드백",
+      "headers": ["Feedback ID / 피드백 ID", "Parent Run ID / 원본 실험 ID", "New Run ID / 새 실험 ID", "Timestamp / 생성 시간", "Feedback Type / 피드백 유형", "Natural Language Feedback / 자연어 피드백", "Target Parameter / 수정 대상 파라미터", "Original Value / 원래 값", "Percent Change / 수정 비율", "New Value / 새 값", "Applied Result / 적용 결과", "Notes / 메모", "Created By / 생성자"]
+    }
+  ]
+}

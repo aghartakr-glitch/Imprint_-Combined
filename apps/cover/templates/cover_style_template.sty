@@ -1,0 +1,168 @@
+% =====================================================================
+% Imprint(Cover) — 표지 스타일 템플릿 (.sty)
+% 본문 Imprint의 imprint-style.sty 와 같은 계열 구조.
+% PLACEHOLDER 토큰(이중 중괄호 표기)은 표지 생성 시 src/core/generate.js 가 실제 값으로 치환한다.
+% LaTeX 엔진: XeLaTeX (fontspec)
+% =====================================================================
+\ProvidesPackage{cover_style}[2026/06/22 Imprint Cover Style]
+
+\RequirePackage{fontspec}
+\RequirePackage{xeCJK}        % 한글(CJK)·영문(Latin) 자동 분리 — 글자 스크립트별로 다른 폰트 사용
+\RequirePackage{geometry}
+\RequirePackage[absolute,overlay]{textpos}   % 제목/부제/저자 절대 위치 배치
+\RequirePackage{xcolor}
+\RequirePackage{tikz}         % 제목 글자단위 효과(title_effect) — 글자 하나하나를 좌표로 직접 배치
+\RequirePackage{graphicx}     % rotate_deg 블록(요일 헤더 등 90도 회전 텍스트) — \rotatebox
+
+% xeCJK는 기본적으로 중국어/일본어처럼 어절 공백이 필요 없다고 가정해
+% 글자 사이의 실제 스페이스 문자를 무시한다. 한국어는 어절 단위 공백이
+% 의미를 가지므로 반드시 켜야 한다 — 안 그러면 "사물의 그림자"가 "사물의그림자"로 붙어버림.
+\xeCJKsetup{CJKspace = true}
+
+% 한글 줄바꿈 시 하이픈 비활성화
+\hyphenchar\font=-1
+
+% 한글 줄바꿈은 xeCJK가 자동으로 관리한다.
+% (\XeTeXlinebreaklocale/\XeTeXlinebreakskip 을 수동으로 설정하면 xeCJK의
+%  공백 처리와 충돌해 어절 사이 실제 스페이스가 0pt로 깔리는 문제가 있었음 — 제거함)
+
+% ── 판형 / 여백 ──────────────────────────────────────────────────────
+\geometry{
+  paperwidth={{PAGE_WIDTH}}mm,
+  paperheight={{PAGE_HEIGHT}}mm,
+  top={{MARGIN_TOP}}mm,
+  bottom={{MARGIN_BOTTOM}}mm,
+  left={{MARGIN_LEFT}}mm,
+  right={{MARGIN_RIGHT}}mm
+}
+\setlength{\TPHorizModule}{1mm}
+\setlength{\TPVertModule}{1mm}
+
+% ── 서체 / 자간 ──────────────────────────────────────────────────────
+% 한글(CJK)·영문(Latin)을 각각 다른 폰트 파일로 지정 — xeCJK 가 글자 스크립트를 보고 자동 전환.
+% 시스템 설치 폰트에 의존하지 않고 assets/fonts/ 에 내장된 실제 폰트 파일을 직접 로드(항상 동일하게 렌더링).
+%
+% 자간(LetterSpace)은 글꼴이 "로드되는 시점"에 고정되는 값이라, 같은 문서 안에서 텍스트마다
+% 다른 자간을 쓰려면 텍스트마다 별도의 폰트 패밀리를 선언해야 한다. 큰 디스플레이 글자(제목)는
+% 글자 사이가 벌어져 보이므로 더 좁게, 작은 보조 텍스트(저자/키워드 등)는 가독성을 위해 더 여유
+% 있게 — 요소 6개(제목/부제/저자/요약/키워드/출판사) 모두 자기 크기에 맞는 자간으로 따로 선언한다.
+\setmainfont{{{TITLE_FONT_FILE_EN}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{TITLE_FONT_FILE_EN_EXT}}, BoldFont = {{{TITLE_FONT_FILE_EN_BOLD}}}, LetterSpace = {{TITLE_LETTER_SPACING}},
+]
+\setCJKmainfont{{{TITLE_FONT_FILE_KR}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{TITLE_FONT_FILE_KR_EXT}}, BoldFont = {{{TITLE_FONT_FILE_KR_BOLD}}}, LetterSpace = {{TITLE_LETTER_SPACING}},
+]
+
+\newfontfamily\TitleENFace{{{TITLE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{TITLE_FONT_FILE_EN_EXT}}, BoldFont={{{TITLE_FONT_FILE_EN_BOLD}}}, LetterSpace={{TITLE_LETTER_SPACING}}]
+\newCJKfontfamily\TitleKRFace{{{TITLE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{TITLE_FONT_FILE_KR_EXT}}, BoldFont={{{TITLE_FONT_FILE_KR_BOLD}}}, LetterSpace={{TITLE_LETTER_SPACING}}]
+\newcommand{\TitleFontSet}{\TitleENFace\TitleKRFace}
+
+\newfontfamily\SubtitleENFace{{{SUBTITLE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUBTITLE_FONT_FILE_EN_EXT}}, BoldFont={{{SUBTITLE_FONT_FILE_EN_BOLD}}}, LetterSpace={{SUBTITLE_LETTER_SPACING}}]
+\newCJKfontfamily\SubtitleKRFace{{{SUBTITLE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUBTITLE_FONT_FILE_KR_EXT}}, BoldFont={{{SUBTITLE_FONT_FILE_KR_BOLD}}}, LetterSpace={{SUBTITLE_LETTER_SPACING}}]
+\newcommand{\SubtitleFontSet}{\SubtitleENFace\SubtitleKRFace}
+
+\newfontfamily\AuthorENFace{{{AUTHOR_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{AUTHOR_FONT_FILE_EN_EXT}}, BoldFont={{{AUTHOR_FONT_FILE_EN_BOLD}}}, LetterSpace={{AUTHOR_LETTER_SPACING}}]
+\newCJKfontfamily\AuthorKRFace{{{AUTHOR_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{AUTHOR_FONT_FILE_KR_EXT}}, BoldFont={{{AUTHOR_FONT_FILE_KR_BOLD}}}, LetterSpace={{AUTHOR_LETTER_SPACING}}]
+\newcommand{\AuthorFontSet}{\AuthorENFace\AuthorKRFace}
+
+\newfontfamily\SummaryENFace{{{SUMMARY_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUMMARY_FONT_FILE_EN_EXT}}, BoldFont={{{SUMMARY_FONT_FILE_EN_BOLD}}}, LetterSpace={{SUMMARY_LETTER_SPACING}}]
+\newCJKfontfamily\SummaryKRFace{{{SUMMARY_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUMMARY_FONT_FILE_KR_EXT}}, BoldFont={{{SUMMARY_FONT_FILE_KR_BOLD}}}, LetterSpace={{SUMMARY_LETTER_SPACING}}]
+\newcommand{\SummaryFontSet}{\SummaryENFace\SummaryKRFace}
+
+\newfontfamily\KeywordsENFace{{{KEYWORDS_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{KEYWORDS_FONT_FILE_EN_EXT}}, BoldFont={{{KEYWORDS_FONT_FILE_EN_BOLD}}}, LetterSpace={{KEYWORDS_LETTER_SPACING}}]
+\newCJKfontfamily\KeywordsKRFace{{{KEYWORDS_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{KEYWORDS_FONT_FILE_KR_EXT}}, BoldFont={{{KEYWORDS_FONT_FILE_KR_BOLD}}}, LetterSpace={{KEYWORDS_LETTER_SPACING}}]
+\newcommand{\KeywordsFontSet}{\KeywordsENFace\KeywordsKRFace}
+
+\newfontfamily\PublisherENFace{{{PUBLISHER_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{PUBLISHER_FONT_FILE_EN_EXT}}, BoldFont={{{PUBLISHER_FONT_FILE_EN_BOLD}}}, LetterSpace={{PUBLISHER_LETTER_SPACING}}]
+\newCJKfontfamily\PublisherKRFace{{{PUBLISHER_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{PUBLISHER_FONT_FILE_KR_EXT}}, BoldFont={{{PUBLISHER_FONT_FILE_KR_BOLD}}}, LetterSpace={{PUBLISHER_LETTER_SPACING}}]
+\newcommand{\PublisherFontSet}{\PublisherENFace\PublisherKRFace}
+
+% ── blocks 모드(2026-06-30~) 공용 폰트 세트 ────────────────────────────
+% 옛 슬롯형은 요소마다 자간이 달라 패밀리를 6개 따로 선언했다. blocks 모드는 표지
+% 전체에서 자간이 하나(letter_spacing)뿐이라 serif/sans 두 패밀리만 선언하면 모든
+% 블록이 나눠 쓸 수 있다.
+\newfontfamily\BlockSansENFace{{{BLOCK_SANS_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{BLOCK_SANS_FONT_FILE_EN_EXT}}, BoldFont={{{BLOCK_SANS_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\BlockSansKRFace{{{BLOCK_SANS_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{BLOCK_SANS_FONT_FILE_KR_EXT}}, BoldFont={{{BLOCK_SANS_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\BlockSansFontSet}{\BlockSansENFace\BlockSansKRFace}
+
+\newfontfamily\BlockSerifENFace{{{BLOCK_SERIF_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{BLOCK_SERIF_FONT_FILE_EN_EXT}}, BoldFont={{{BLOCK_SERIF_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\BlockSerifKRFace{{{BLOCK_SERIF_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{BLOCK_SERIF_FONT_FILE_KR_EXT}}, BoldFont={{{BLOCK_SERIF_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\BlockSerifFontSet}{\BlockSerifENFace\BlockSerifKRFace}
+
+% ── 역할별(title/subtitle/author/publisher) 서체 오버라이드(2026-07-20~) ──────────
+% 표지 전체의 sans/serif 기본값과 별개로, 이 4개 역할만 독립적으로 다른 서체를 쓸 수
+% 있다. 오버라이드가 없을 때도 generate.js의 roleFontTokens()가 표지 기본값과 같은
+% 파일명을 채워두므로, 이 매크로들은 오버라이드 여부와 무관하게 항상 유효하다.
+\newfontfamily\TitleOverrideENFace{{{TITLE_OVERRIDE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{TITLE_OVERRIDE_FONT_FILE_EN_EXT}}, BoldFont={{{TITLE_OVERRIDE_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\TitleOverrideKRFace{{{TITLE_OVERRIDE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{TITLE_OVERRIDE_FONT_FILE_KR_EXT}}, BoldFont={{{TITLE_OVERRIDE_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\TitleOverrideFontSet}{\TitleOverrideENFace\TitleOverrideKRFace}
+% 스크립트별 단독 명령(2026-07-21~) — 한 블록이 한 언어만 담고 있을 때(권장 방식) 결합
+% FontSet 대신 이걸 직접 써서 xeCJK의 자동 스크립트 라우팅에 기대지 않고 명시적으로 고정한다.
+\newcommand{\TitleOverrideKRFontSet}{\TitleOverrideKRFace}
+\newcommand{\TitleOverrideENFontSet}{\TitleOverrideENFace}
+
+\newfontfamily\SubtitleOverrideENFace{{{SUBTITLE_OVERRIDE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUBTITLE_OVERRIDE_FONT_FILE_EN_EXT}}, BoldFont={{{SUBTITLE_OVERRIDE_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\SubtitleOverrideKRFace{{{SUBTITLE_OVERRIDE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{SUBTITLE_OVERRIDE_FONT_FILE_KR_EXT}}, BoldFont={{{SUBTITLE_OVERRIDE_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\SubtitleOverrideFontSet}{\SubtitleOverrideENFace\SubtitleOverrideKRFace}
+\newcommand{\SubtitleOverrideKRFontSet}{\SubtitleOverrideKRFace}
+\newcommand{\SubtitleOverrideENFontSet}{\SubtitleOverrideENFace}
+
+\newfontfamily\AuthorOverrideENFace{{{AUTHOR_OVERRIDE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{AUTHOR_OVERRIDE_FONT_FILE_EN_EXT}}, BoldFont={{{AUTHOR_OVERRIDE_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\AuthorOverrideKRFace{{{AUTHOR_OVERRIDE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{AUTHOR_OVERRIDE_FONT_FILE_KR_EXT}}, BoldFont={{{AUTHOR_OVERRIDE_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\AuthorOverrideFontSet}{\AuthorOverrideENFace\AuthorOverrideKRFace}
+\newcommand{\AuthorOverrideKRFontSet}{\AuthorOverrideKRFace}
+\newcommand{\AuthorOverrideENFontSet}{\AuthorOverrideENFace}
+
+\newfontfamily\PublisherOverrideENFace{{{PUBLISHER_OVERRIDE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{PUBLISHER_OVERRIDE_FONT_FILE_EN_EXT}}, BoldFont={{{PUBLISHER_OVERRIDE_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\PublisherOverrideKRFace{{{PUBLISHER_OVERRIDE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{PUBLISHER_OVERRIDE_FONT_FILE_KR_EXT}}, BoldFont={{{PUBLISHER_OVERRIDE_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\PublisherOverrideFontSet}{\PublisherOverrideENFace\PublisherOverrideKRFace}
+\newcommand{\PublisherOverrideKRFontSet}{\PublisherOverrideKRFace}
+\newcommand{\PublisherOverrideENFontSet}{\PublisherOverrideENFace}
+
+% custom 역할(라벨·기호·타임스탬프 등) 서체 오버라이드(2026-07-24~) — AI가 font_overrides.custom을
+% 명시적으로 지정했을 때만 role_font_override_active가 켜진다(resolveParams.js 참고).
+\newfontfamily\CustomOverrideENFace{{{CUSTOM_OVERRIDE_FONT_FILE_EN}}}[Path={{{FONTS_DIR}}/}, Extension=.{{CUSTOM_OVERRIDE_FONT_FILE_EN_EXT}}, BoldFont={{{CUSTOM_OVERRIDE_FONT_FILE_EN_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newCJKfontfamily\CustomOverrideKRFace{{{CUSTOM_OVERRIDE_FONT_FILE_KR}}}[Path={{{FONTS_DIR}}/}, Extension=.{{CUSTOM_OVERRIDE_FONT_FILE_KR_EXT}}, BoldFont={{{CUSTOM_OVERRIDE_FONT_FILE_KR_BOLD}}}, LetterSpace={{BLOCK_LETTER_SPACING}}]
+\newcommand{\CustomOverrideFontSet}{\CustomOverrideENFace\CustomOverrideKRFace}
+\newcommand{\CustomOverrideKRFontSet}{\CustomOverrideKRFace}
+\newcommand{\CustomOverrideENFontSet}{\CustomOverrideENFace}
+
+% 모노스페이스 폰트 — scatter mono 모드용(2026-07-21~: 시스템 설치 Courier New 의존 제거 —
+% 환경마다 있거나 없어 렌더링이 달라지는 문제가 있었다. assets/fonts/에 내장된 실제
+% 파일(D2Coding/Lucida Mono)로 교체해 다른 서체 선언들과 동일하게 항상 동일 렌더링 보장).
+\newfontfamily\BlockMonoENFace{LucidaMonoEF-Roman}[Path={{{FONTS_DIR}}/}, Extension=.otf, BoldFont={LucidaMonoEF-Bold}, Scale=0.95, LetterSpace=0]
+\newCJKfontfamily\BlockMonoKRFace{D2Coding-Regular}[Path={{{FONTS_DIR}}/}, Extension=.ttf, BoldFont={D2Coding-Bold}, Scale=0.95, LetterSpace=0]
+\newcommand{\BlockMonoFontSet}{\BlockMonoENFace\BlockMonoKRFace}
+
+% ── 색(팬톤) ─────────────────────────────────────────────────────────
+% 종이/글자 색은 팬톤 색에서만 선택되어 산출된 hex 근사값.
+\definecolor{CoverPaper}{HTML}{{{PAPER_COLOR_HEX}}}
+\definecolor{CoverText}{HTML}{{{TEXT_COLOR_HEX}}}
+\definecolor{CoverAuthorColor}{HTML}{{{AUTHOR_COLOR_HEX}}}
+\pagecolor{CoverPaper}
+\color{CoverText}
+
+% ── 정렬/굵기 (요소별로 독립) ──────────────────────────────────────────
+% 예전엔 \CoverAlign 하나(전역)를 모든 요소가 같이 썼다 — 이제 요소마다 따로 받는다.
+\newcommand{\CoverAlign}{{{ALIGN_CMD}}}
+
+% ── 타이포 위계 명령 ─────────────────────────────────────────────────
+% 아래 각 명령의 FONT_SET 토큰은 font_strategy=mixed일 때 \SansFontSet/\SerifFontSet 중 하나로,
+% 그 외엔 빈 문자열로 채워져 위에서 설정한 문서 기본 서체를 그대로 쓴다. WEIGHT_CMD는
+% bold일 때만 \bfseries, 아니면 빈 문자열.
+\newcommand{\CoverTitle}[1]{%
+  {{{TITLE_ALIGN_CMD}}{{TITLE_FONT_SET}}{{TITLE_WEIGHT_CMD}}\fontsize{{{TITLE_FONT_SIZE}}pt}{{{TITLE_LINE_HEIGHT}}pt}\selectfont #1\par}}
+\newcommand{\CoverSubtitle}[1]{%
+  {{{SUBTITLE_ALIGN_CMD}}{{SUBTITLE_FONT_SET}}{{SUBTITLE_WEIGHT_CMD}}\fontsize{{{SUBTITLE_FONT_SIZE}}pt}{{{SUBTITLE_LINE_HEIGHT}}pt}\selectfont #1\par}}
+\newcommand{\CoverAuthor}[1]{%
+  {{{AUTHOR_ALIGN_CMD}}{{AUTHOR_FONT_SET}}{{AUTHOR_WEIGHT_CMD}}\color{CoverAuthorColor}\fontsize{{{AUTHOR_FONT_SIZE}}pt}{{{AUTHOR_LINE_HEIGHT}}pt}\selectfont #1\par}}
+\newcommand{\CoverSummary}[1]{%
+  {{{SUMMARY_ALIGN_CMD}}{{SUMMARY_FONT_SET}}{{SUMMARY_WEIGHT_CMD}}\fontsize{{{SUMMARY_FONT_SIZE}}pt}{{{SUMMARY_LINE_HEIGHT}}pt}\selectfont \it #1\par}}
+\newcommand{\CoverKeywords}[1]{%
+  {{{KEYWORDS_ALIGN_CMD}}{{KEYWORDS_FONT_SET}}{{KEYWORDS_WEIGHT_CMD}}\fontsize{{{KEYWORDS_FONT_SIZE}}pt}{{{KEYWORDS_LINE_HEIGHT}}pt}\selectfont #1\par}}
+\newcommand{\CoverPublisher}[1]{%
+  {{{PUBLISHER_ALIGN_CMD}}{{PUBLISHER_FONT_SET}}{{PUBLISHER_WEIGHT_CMD}}\fontsize{{{PUBLISHER_FONT_SIZE}}pt}{{{PUBLISHER_LINE_HEIGHT}}pt}\selectfont #1\par}}
+
+% ── 절대 위치 블록 (textpos) ─────────────────────────────────────────
+% 사용 예: \begin{textblock}{120}({{TITLE_X}},{{TITLE_Y}}) ... \end{textblock}
+\endinput

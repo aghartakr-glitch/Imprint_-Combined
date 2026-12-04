@@ -1,0 +1,24 @@
+{
+  "_comment": "CLI 생성기(node scripts/generate.mjs) 예시 입력. info=책 정보, nl=자연어 책 성격.",
+  "info": {
+    "title": "고요한 표면",
+    "subtitle": "도시의 가장자리에서 쓴 열두 편의 기록",
+    "author": "박민정",
+    "editor": "",
+    "publisher": "임프린트",
+    "project_name": "Imprint Cover",
+    "description": "도시 주변부의 풍경과 사람을 관찰한 산문집.",
+    "summary": "조용한 시선으로 가장자리의 시간을 응시한다.",
+    "keywords": "산문, 도시, 관찰, 가장자리"
+  },
+  "nl": {
+    "book_type": "에세이",
+    "genre_nl": "조용하고 개인적인 에세이",
+    "format_sense": "",
+    "density": "적은 정보",
+    "moods": ["조용한", "문학적인", "여백이 많은"],
+    "title_treatments": ["제목이 가운데 오게"],
+    "layout_directions": ["중앙 정렬"],
+    "reference_style": "오래된 연구서 느낌"
+  }
+}

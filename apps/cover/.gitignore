@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+dist/
+
+# env & credentials — 절대 커밋 금지
+.env
+.env.local
+*.serviceaccount.json
+service-account*.json
+credentials*.json
+secrets/
+
+# 생성 결과 / 로그 (구조는 유지, 내용은 추적 제외)
+outputs/run_*/
+outputs/run_*.zip
+logs/*.log
+logs/*.csv
+logs/*.out
+
+# 원본 폰트 수집 폴더(1.2GB) — 실제 앱은 assets/fonts/ 의 선별된 81개 파일만 사용
+Fonts/
+
+# 폰트 레지스트리 원본 스프레드시트(사용자 개인 파일) 및 중간 요약 CSV —
+# 정본은 font_rules_sheets/*.csv, 재생성은 scripts/build-font-registry.mjs
+전체_폰트_추천_규칙.xlsx
+font_rules.csv
+
+# editor / os
+.DS_Store
+.vscode/
+*.log
+assets/fonts.zip
+server_out.zip

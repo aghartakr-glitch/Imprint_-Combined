@@ -1,0 +1,132 @@
+% templates/page_style_template.sty
+\ProvidesPackage{page_style}[2026/07/06 Imprint Image+Text Page Style]
+
+\RequirePackage{fontspec}
+% xeCJK breaks a line between ANY two CJK characters by default, including inside a single Korean
+% word (어절) -- e.g. "대담한" could split into "대담" / "한" across two lines. That's normal/expected
+% for Chinese/Japanese (no word concept at the character level) but wrong for Korean, which only
+% breaks at spaces between 어절. kotex (loading xetexko under XeTeX) implements Korean-specific
+% line-breaking that only breaks at 어절 boundaries, never inside one -- confirmed via a real
+% side-by-side XeLaTeX compile 2026-07-27 (plain xeCJK: "제품에 대담" / "한 색상과..." split
+% mid-word; kotex: "대담한 색상과..." stays whole, only wraps at the next space). Only the raggedright
+% (unjustified) case matters for this project (all body text is raggedright), and kotex's own
+% ragged-right handling never needs to fill lines by hyphenating, so no separate justify/ragged
+% branching is needed here -- \NoHyphenRaggedRight below still applies unconditionally.
+\RequirePackage{kotex}
+\RequirePackage{geometry}
+\RequirePackage[absolute,overlay]{textpos}
+\RequirePackage{graphicx}
+% cover-crop 이미지: 그리드 칸을 비율 유지로 꽉 채우고 넘치는 부분을 \clipbox로 잘라낸다
+% (buildLatex.js의 image.cover 분기). trimclip은 texlive에 포함된 adjustbox 번들의 일부.
+\RequirePackage{trimclip}
+\RequirePackage{xcolor}
+\RequirePackage[none]{hyphenat}
+
+% 전역 문단 들여쓰기 및 간격 제거 (textblock 정렬 보장)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% 왼쪽 정렬(\raggedright)에서는 단어를 늘려 채울 필요가 없으므로, 굳이 단어를 하이픈으로 잘라
+% 다음 줄로 넘길 이유가 없다 -- 오히려 편집 가독성을 해친다(단어가 끊겨 보임). 하이픈 분리를
+% 사실상 비활성화하여 항상 단어 전체가 다음 줄로 넘어가도록 한다.
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\lefthyphenmin=64
+\righthyphenmin=64
+
+\geometry{
+  paperwidth={{PAGE_WIDTH}}mm,
+  paperheight={{PAGE_HEIGHT}}mm,
+  top={{MARGIN_TOP}}mm,
+  bottom={{MARGIN_BOTTOM}}mm,
+  inner={{MARGIN_INNER}}mm,
+  outer={{MARGIN_OUTER}}mm,
+}
+\setlength{\TPHorizModule}{1mm}
+\setlength{\TPVertModule}{1mm}
+
+% 본문 세리프: PRD 지정 Noto Serif KR은 이 PC에 정적 폰트가 없어(가변폰트만 존재,
+% xdvipdfmx 임베드 실패 이력) IBM Plex Serif로 대체한다.
+% 주의: {{{FONTS_DIR}}/} 처럼 중괄호가 3~4개 겹쳐 보이는 곳은 LaTeX 문법용 리터럴 중괄호 1개와
+% 이중 중괄호로 감싼 치환 토큰(중괄호 2개)이 겹쳐진 것이다 — 치환 후에는 { .../ } 형태의 정상적인
+% LaTeX 그룹 하나가 된다. 폰트 파라미터를 추가/수정할 때 중괄호 개수를 세어보고 맞출 것.
+\setmainfont{{{BODY_FONT_FILE_EN}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{BODY_FONT_FILE_EXT}}, BoldFont = {{{BODY_FONT_FILE_BOLD}}},
+]
+\setmainhangulfont{{{BODY_FONT_FILE_KR}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{BODY_FONT_FILE_EXT}}, BoldFont = {{{BODY_FONT_FILE_KR_BOLD}}},
+]
+
+% Body roles are set ragged-right (not fully justified). Narrow columns mixing CJK (which has no
+% inter-word spaces to stretch) with occasional Latin words/brand names produce large, uneven gaps
+% under full justification because TeX has only a handful of justifiable spaces per line to work
+% with. Ragged-right avoids that stretching entirely; line-break quality is otherwise unaffected.
+\newcommand{\NoHyphenRaggedRight}{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000\lefthyphenmin=64\righthyphenmin=64}
+% Heading-only variant: still never invents a hyphenation point mid-word (hyphenpenalty stays
+% maxed), but leaves \exhyphenpenalty at its normal low default so a REAL hyphen already in the
+% text (e.g. "MOHOLY-NAGY") remains a valid line break. Headings render far larger than body text
+% and are sometimes packed into a narrow half-width column next to an image -- a single
+% unbreakable hyphenated compound word can then be wider than the column itself and overflow past
+% the grid margin with nowhere to break (confirmed 2026-07-28: "LÁSZLÓ MOHOLY-NAGY" placed in a
+% ~55mm half-column overflowed because \exhyphenpenalty=10000 blocked the break at its own literal
+% hyphen). Body text keeps the fully-disabled \NoHyphenRaggedRight since a paragraph's many
+% available word-break points make this a non-issue there.
+\newcommand{\HeadingRaggedRight}{\raggedright\hyphenpenalty=10000\lefthyphenmin=64\righthyphenmin=64}
+\newcommand{\BodyText}[1]{\fontsize{{{BODY_FONT_SIZE}}pt}{{{BODY_LEADING}}pt}\selectfont\NoHyphenRaggedRight #1\par}
+
+% Role-based text styles for modular paragraph layouts
+% Enables different visual emphasis for section titles, case studies, body text, and credits
+% Leading (2nd \fontsize argument) kept at >=1.25x the font size for every bold heading role --
+% confirmed 2026-07-27: SectionTitleText's old 14pt/16pt (1.14x) and CaseTitle*'s old ~1.18-1.2x
+% read as visibly cramped once a heading needs more than one line (bold CJK glyphs are visually
+% denser than regular-weight body text, so headings need MORE headroom than body text's 1.56x
+% ratio, not less). Bumped to a consistent >=1.25x floor across every heading-style role.
+% Leading nudged +1pt again 2026-07-27 to match layoutConstants.js's ROLE_LEADING_PT bump (must be
+% kept in sync by hand) -- a single heading wrapped by LaTeX itself into two lines and two separate
+% heading blocks stacked by repairContentGroupLayout.js are now much closer in visual rhythm.
+% Every bold heading command below wraps its body in its OWN outer {...} group (matching
+% \TitleText's existing double-brace pattern) so \bfseries never escapes past the command that set
+% it. Without this, \bfseries set here stays active for the REST of the enclosing TeX group -- and
+% when a heading and its body text share one minipage (buildLatex.js's flowTextBlock(), used
+% whenever multiple text blocks belong to the same content group), that minipage IS one shared
+% group, so the heading's bold silently carried over into the following \BodyText call, which only
+% re-selects the SIZE (\selectfont), not the series -- rendering body text bold with no visual cue
+% why (confirmed 2026-07-28 from a real page: "전시 포스터와 인쇄물" section's body paragraph
+% rendered entirely in bold, immediately after its bold section-label heading, in the same
+% minipage). Body text must never be bold regardless of what heading precedes it in the same box.
+\newcommand{\SectionTitleText}[1]{{\fontsize{14pt}{19pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
+\newcommand{\CaseTitleKoText}[1]{{\fontsize{11pt}{15pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
+\newcommand{\CaseTitleEnText}[1]{{\fontsize{10pt}{14pt}\selectfont\bfseries\HeadingRaggedRight\MakeUppercase{#1}\par}}
+\newcommand{\CaseBodyText}[1]{\fontsize{{{BODY_FONT_SIZE}}pt}{{{BODY_LEADING}}pt}\selectfont\NoHyphenRaggedRight #1\par}
+\newcommand{\CreditText}[1]{\fontsize{7pt}{9pt}\selectfont\itshape #1\par}
+% 사진 출처 캡션: 이미지 우하단에 얹히므로 배경 칩을 깔아 사진 위에서도 읽히게 한다.
+% \colorbox 안에서 흰 글씨 -- 목표 지면의 캡션 처리와 같은 방식.
+\newcommand{\CaptionText}[1]{\fontsize{6.5pt}{8pt}\selectfont\hfill\colorbox{black}{\color{white}\,#1\,}\par}
+\newcommand{\PageNumberText}[1]{\fontsize{9pt}{11pt}\selectfont #1}
+\newcommand{\RunningHeadText}[1]{\fontsize{8pt}{10pt}\selectfont #1}
+% Running-head treatment variants (2026-09-29): RunningHeadText alone meant every generated
+% document's header looked identical regardless of content -- there was no second option for
+% buildLatex.js to reach for. Two more variants give the LLM's typographic_theme choice something
+% real to render differently, not just a label that never changes the output.
+\newcommand{\RunningHeadTextItalic}[1]{\fontsize{7.5pt}{9pt}\itshape\selectfont #1}
+\newcommand{\RunningHeadTextCaps}[1]{\fontsize{7pt}{9pt}\selectfont\MakeUppercase{#1}}
+
+% 제목(섹션 오프너) 전용 서체: PRD 4.5의 제목/구조용 산세리프인 Noto Sans KR을
+% 본문 세리프(IBM Plex Serif)와는 별도의 폰트 패밀리로 선언한다.
+\newfontfamily\HeadingENFace{{{HEADING_FONT_FILE_EN}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{HEADING_FONT_FILE_EXT}}, BoldFont = {{{HEADING_FONT_FILE_BOLD}}},
+]
+\newhangulfontfamily\HeadingKRFace{{{HEADING_FONT_FILE_KR}}}[
+  Path = {{{FONTS_DIR}}/}, Extension = .{{HEADING_FONT_FILE_EXT}}, BoldFont = {{{HEADING_FONT_FILE_KR_BOLD}}},
+]
+\newcommand{\HeadingFontSet}{\HeadingENFace\HeadingKRFace}
+\newcommand{\TitleText}[1]{{\HeadingFontSet\bfseries\fontsize{{{TITLE_FONT_SIZE}}pt}{{{TITLE_LEADING}}pt}\selectfont\HeadingRaggedRight #1\par}}
+% Title treatment variants (2026-09-29): same problem as the running head above -- TitleText was
+% the only opener-page style that existed, so every document's title page used the same bold,
+% left-aligned block no matter how the content actually read. buildLatex.js's titleBlock() now
+% picks one of these three by the plan's typographic_theme instead of always calling \TitleText.
+\newcommand{\TitleTextCentered}[1]{{\HeadingFontSet\bfseries\fontsize{{{TITLE_FONT_SIZE}}pt}{{{TITLE_LEADING}}pt}\selectfont\centering #1\par}}
+\newcommand{\TitleTextMinimal}[1]{{\HeadingFontSet\mdseries\fontsize{{{TITLE_FONT_SIZE}}pt}{{{TITLE_LEADING}}pt}\selectfont\HeadingRaggedRight #1\par}}
+
+\pagestyle{empty}
+\endinput

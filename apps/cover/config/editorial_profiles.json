@@ -1,0 +1,698 @@
+{
+  "타이포그래피": {
+    "n": 20,
+    "w": {
+      "mean": 191.6,
+      "min": 135.0,
+      "max": 240.0
+    },
+    "h": {
+      "mean": 250.3,
+      "min": 210.0,
+      "max": 300.0
+    },
+    "margin_top": {
+      "mean": 14.5,
+      "min": 6.0,
+      "max": 36.0
+    },
+    "margin_bottom": {
+      "mean": 20.4,
+      "min": 8.0,
+      "max": 40.0
+    },
+    "margin_left": {
+      "mean": 16.8,
+      "min": 6.0,
+      "max": 30.0
+    },
+    "margin_right": {
+      "mean": 14.9,
+      "min": 5.0,
+      "max": 52.0
+    },
+    "font_size": {
+      "mean": 9.5,
+      "min": 7.5,
+      "max": 14.0
+    },
+    "leading": {
+      "mean": 15.1,
+      "min": 10.0,
+      "max": 21.0
+    },
+    "tracking": {
+      "mean": -1.0,
+      "min": -30.0,
+      "max": 40.0
+    },
+    "columns": {
+      "mean": 4.1,
+      "min": 1,
+      "max": 17
+    },
+    "gutter": {
+      "mean": 5.4,
+      "min": 0.0,
+      "max": 15.0
+    },
+    "font_class_dominant": "serif",
+    "font_class_dist": {
+      "mixed": 1,
+      "sans": 9,
+      "serif": 10
+    }
+  },
+  "아트이론·비평": {
+    "n": 49,
+    "w": {
+      "mean": 153.9,
+      "min": 78.0,
+      "max": 240.0
+    },
+    "h": {
+      "mean": 221.7,
+      "min": 126.0,
+      "max": 360.0
+    },
+    "margin_top": {
+      "mean": 13.8,
+      "min": 3.0,
+      "max": 80.0
+    },
+    "margin_bottom": {
+      "mean": 25.8,
+      "min": 4.0,
+      "max": 99.0
+    },
+    "margin_left": {
+      "mean": 16.7,
+      "min": 6.0,
+      "max": 52.0
+    },
+    "margin_right": {
+      "mean": 15.6,
+      "min": 4.0,
+      "max": 61.0
+    },
+    "font_size": {
+      "mean": 9.1,
+      "min": 6.0,
+      "max": 13.0
+    },
+    "leading": {
+      "mean": 15.2,
+      "min": 8.0,
+      "max": 22.0
+    },
+    "tracking": {
+      "mean": -3.1,
+      "min": -50.0,
+      "max": 10.0
+    },
+    "columns": {
+      "mean": 3.3,
+      "min": 1,
+      "max": 12
+    },
+    "gutter": {
+      "mean": 4.8,
+      "min": 0.0,
+      "max": 11.0
+    },
+    "font_class_dominant": "serif",
+    "font_class_dist": {
+      "serif": 35,
+      "sans": 14
+    }
+  },
+  "시각문화·매체": {
+    "n": 6,
+    "w": {
+      "mean": 207.8,
+      "min": 120.0,
+      "max": 297.0
+    },
+    "h": {
+      "mean": 292.5,
+      "min": 189.0,
+      "max": 420.0
+    },
+    "margin_top": {
+      "mean": 16.2,
+      "min": 5.0,
+      "max": 35.0
+    },
+    "margin_bottom": {
+      "mean": 79.0,
+      "min": 12.0,
+      "max": 308.0
+    },
+    "margin_left": {
+      "mean": 17.6,
+      "min": 4.0,
+      "max": 36.0
+    },
+    "margin_right": {
+      "mean": 16.0,
+      "min": 5.0,
+      "max": 36.0
+    },
+    "gutter": {
+      "mean": 8.3,
+      "min": 7.0,
+      "max": 10.0
+    },
+    "font_size": {
+      "mean": 9.2,
+      "min": 6.0,
+      "max": 11.5
+    },
+    "leading": {
+      "mean": 14.8,
+      "min": 7.0,
+      "max": 17.0
+    },
+    "tracking": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "columns": {
+      "mean": 1.8,
+      "min": 1,
+      "max": 3
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "sans": 4,
+      "serif": 1,
+      "mixed": 1
+    }
+  },
+  "건축·공간": {
+    "n": 22,
+    "w": {
+      "mean": 172.1,
+      "min": 120.0,
+      "max": 240.0
+    },
+    "h": {
+      "mean": 231.8,
+      "min": 120.0,
+      "max": 309.0
+    },
+    "margin_top": {
+      "mean": 14.5,
+      "min": 5.0,
+      "max": 51.0
+    },
+    "margin_bottom": {
+      "mean": 18.2,
+      "min": 6.0,
+      "max": 32.0
+    },
+    "margin_left": {
+      "mean": 14.3,
+      "min": 5.0,
+      "max": 22.0
+    },
+    "margin_right": {
+      "mean": 14.5,
+      "min": 5.0,
+      "max": 52.0
+    },
+    "font_size": {
+      "mean": 9.7,
+      "min": 7.5,
+      "max": 12.0
+    },
+    "leading": {
+      "mean": 14.7,
+      "min": 10.0,
+      "max": 17.0
+    },
+    "tracking": {
+      "mean": 0.0,
+      "min": -20.0,
+      "max": 10.0
+    },
+    "columns": {
+      "mean": 3.7,
+      "min": 1,
+      "max": 12
+    },
+    "gutter": {
+      "mean": 5.1,
+      "min": 0.0,
+      "max": 9.0
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "serif": 7,
+      "sans": 15
+    }
+  },
+  "그래픽디자인": {
+    "n": 17,
+    "w": {
+      "mean": 195.9,
+      "min": 128.0,
+      "max": 240.0
+    },
+    "h": {
+      "mean": 260.6,
+      "min": 188.0,
+      "max": 297.0
+    },
+    "margin_top": {
+      "mean": 12.6,
+      "min": 5.0,
+      "max": 43.0
+    },
+    "margin_bottom": {
+      "mean": 15.3,
+      "min": 8.0,
+      "max": 35.0
+    },
+    "margin_left": {
+      "mean": 14.0,
+      "min": 7.0,
+      "max": 21.0
+    },
+    "margin_right": {
+      "mean": 10.9,
+      "min": 6.0,
+      "max": 20.0
+    },
+    "gutter": {
+      "mean": 5.5,
+      "min": 0.0,
+      "max": 16.0
+    },
+    "font_size": {
+      "mean": 8.9,
+      "min": 6.5,
+      "max": 12.0
+    },
+    "leading": {
+      "mean": 12.7,
+      "min": 9.0,
+      "max": 17.0
+    },
+    "tracking": {
+      "mean": -2.1,
+      "min": -30.0,
+      "max": 10.0
+    },
+    "columns": {
+      "mean": 3,
+      "min": 1,
+      "max": 4
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "sans": 12,
+      "serif": 5
+    }
+  },
+  "전시·큐레이션": {
+    "n": 7,
+    "w": {
+      "mean": 212.3,
+      "min": 105.0,
+      "max": 594.0
+    },
+    "h": {
+      "mean": 298.0,
+      "min": 150.0,
+      "max": 841.0
+    },
+    "margin_top": {
+      "mean": 12.9,
+      "min": 6.0,
+      "max": 26.0
+    },
+    "margin_bottom": {
+      "mean": 14.9,
+      "min": 9.0,
+      "max": 20.0
+    },
+    "margin_left": {
+      "mean": 13.1,
+      "min": 6.0,
+      "max": 20.0
+    },
+    "margin_right": {
+      "mean": 12.0,
+      "min": 6.0,
+      "max": 17.0
+    },
+    "font_size": {
+      "mean": 9.6,
+      "min": 8.0,
+      "max": 12.0
+    },
+    "leading": {
+      "mean": 15.8,
+      "min": 14.0,
+      "max": 18.0
+    },
+    "tracking": {
+      "mean": 0.0,
+      "min": -30.0,
+      "max": 30.0
+    },
+    "columns": {
+      "mean": 3,
+      "min": 1,
+      "max": 6
+    },
+    "gutter": {
+      "mean": 3.2,
+      "min": 0.0,
+      "max": 7.0
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "serif": 3,
+      "sans": 4
+    }
+  },
+  "현대미술": {
+    "n": 31,
+    "w": {
+      "mean": 188.9,
+      "min": 105.0,
+      "max": 394.0
+    },
+    "h": {
+      "mean": 247.3,
+      "min": 148.0,
+      "max": 545.0
+    },
+    "margin_top": {
+      "mean": 16.3,
+      "min": 5.0,
+      "max": 67.0
+    },
+    "margin_bottom": {
+      "mean": 28.9,
+      "min": 6.0,
+      "max": 124.0
+    },
+    "margin_left": {
+      "mean": 14.7,
+      "min": 4.0,
+      "max": 38.0
+    },
+    "margin_right": {
+      "mean": 15.1,
+      "min": 5.0,
+      "max": 40.0
+    },
+    "gutter": {
+      "mean": 4.8,
+      "min": 0.0,
+      "max": 10.0
+    },
+    "font_size": {
+      "mean": 9.3,
+      "min": 7.0,
+      "max": 15.0
+    },
+    "leading": {
+      "mean": 13.5,
+      "min": 8.0,
+      "max": 24.0
+    },
+    "tracking": {
+      "mean": -0.3,
+      "min": -60.0,
+      "max": 20.0
+    },
+    "columns": {
+      "mean": 3.6,
+      "min": 1,
+      "max": 14
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "serif": 14,
+      "sans": 17
+    }
+  },
+  "인문·사회": {
+    "n": 45,
+    "w": {
+      "mean": 174.3,
+      "min": 90.0,
+      "max": 315.0
+    },
+    "h": {
+      "mean": 241.2,
+      "min": 125.0,
+      "max": 470.0
+    },
+    "margin_top": {
+      "mean": 13.3,
+      "min": 3.0,
+      "max": 39.0
+    },
+    "margin_bottom": {
+      "mean": 19.8,
+      "min": 3.0,
+      "max": 60.0
+    },
+    "margin_left": {
+      "mean": 16.1,
+      "min": 8.0,
+      "max": 42.0
+    },
+    "margin_right": {
+      "mean": 13.2,
+      "min": 6.0,
+      "max": 42.0
+    },
+    "gutter": {
+      "mean": 5.9,
+      "min": 0.0,
+      "max": 20.0
+    },
+    "font_size": {
+      "mean": 9.6,
+      "min": 7.0,
+      "max": 12.0
+    },
+    "leading": {
+      "mean": 14.8,
+      "min": 8.0,
+      "max": 20.0
+    },
+    "tracking": {
+      "mean": 0.4,
+      "min": -40.0,
+      "max": 30.0
+    },
+    "columns": {
+      "mean": 3.1,
+      "min": 1,
+      "max": 12
+    },
+    "font_class_dominant": "serif",
+    "font_class_dist": {
+      "serif": 23,
+      "sans": 20,
+      "mixed": 2
+    }
+  },
+  "문학": {
+    "n": 51,
+    "w": {
+      "mean": 161.3,
+      "min": 112.0,
+      "max": 280.0
+    },
+    "h": {
+      "mean": 240.4,
+      "min": 180.0,
+      "max": 420.0
+    },
+    "margin_top": {
+      "mean": 23.7,
+      "min": 7.0,
+      "max": 90.0
+    },
+    "margin_bottom": {
+      "mean": 32.2,
+      "min": 10.0,
+      "max": 90.0
+    },
+    "margin_left": {
+      "mean": 20.8,
+      "min": 8.0,
+      "max": 55.0
+    },
+    "margin_right": {
+      "mean": 22.4,
+      "min": 8.0,
+      "max": 55.0
+    },
+    "gutter": {
+      "mean": 6.8,
+      "min": 2.0,
+      "max": 10.0
+    },
+    "font_size": {
+      "mean": 10.0,
+      "min": 7.0,
+      "max": 17.0
+    },
+    "leading": {
+      "mean": 16.9,
+      "min": 9.0,
+      "max": 29.0
+    },
+    "tracking": {
+      "mean": -5.5,
+      "min": -70.0,
+      "max": 20.0
+    },
+    "columns": {
+      "mean": 2.0,
+      "min": 1,
+      "max": 12
+    },
+    "font_class_dominant": "serif",
+    "font_class_dist": {
+      "sans": 9,
+      "serif": 41,
+      "mixed": 1
+    }
+  },
+  "사진": {
+    "n": 4,
+    "w": {
+      "mean": 189.5,
+      "min": 165.0,
+      "max": 225.0
+    },
+    "h": {
+      "mean": 255.2,
+      "min": 220.0,
+      "max": 305.0
+    },
+    "margin_top": {
+      "mean": 17.2,
+      "min": 7.0,
+      "max": 24.0
+    },
+    "margin_bottom": {
+      "mean": 13.0,
+      "min": 8.0,
+      "max": 19.0
+    },
+    "margin_left": {
+      "mean": 14.0,
+      "min": 10.0,
+      "max": 17.0
+    },
+    "margin_right": {
+      "mean": 12.8,
+      "min": 10.0,
+      "max": 15.0
+    },
+    "gutter": {
+      "mean": 8.0,
+      "min": 3.0,
+      "max": 14.0
+    },
+    "font_size": {
+      "mean": 9.2,
+      "min": 8.0,
+      "max": 11.0
+    },
+    "leading": {
+      "mean": 13.8,
+      "min": 11.0,
+      "max": 16.0
+    },
+    "tracking": {
+      "mean": 12.5,
+      "min": 0.0,
+      "max": 50.0
+    },
+    "columns": {
+      "mean": 2.8,
+      "min": 2,
+      "max": 4
+    },
+    "font_class_dominant": "serif",
+    "font_class_dist": {
+      "serif": 2,
+      "sans": 2
+    }
+  },
+  "기타": {
+    "n": 1,
+    "w": {
+      "mean": 840.0,
+      "min": 840.0,
+      "max": 840.0
+    },
+    "h": {
+      "mean": 560.0,
+      "min": 560.0,
+      "max": 560.0
+    },
+    "margin_top": {
+      "mean": 24.0,
+      "min": 24.0,
+      "max": 24.0
+    },
+    "margin_bottom": {
+      "mean": 40.0,
+      "min": 40.0,
+      "max": 40.0
+    },
+    "margin_left": {
+      "mean": 19.0,
+      "min": 19.0,
+      "max": 19.0
+    },
+    "margin_right": {
+      "mean": 18.0,
+      "min": 18.0,
+      "max": 18.0
+    },
+    "gutter": {
+      "mean": 20.0,
+      "min": 20.0,
+      "max": 20.0
+    },
+    "font_size": {
+      "mean": 14.5,
+      "min": 14.5,
+      "max": 14.5
+    },
+    "leading": {
+      "mean": 18.0,
+      "min": 18.0,
+      "max": 18.0
+    },
+    "tracking": {
+      "mean": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "columns": {
+      "mean": 8,
+      "min": 8,
+      "max": 8
+    },
+    "font_class_dominant": "sans",
+    "font_class_dist": {
+      "sans": 1
+    }
+  }
+}

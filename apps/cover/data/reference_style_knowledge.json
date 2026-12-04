@@ -1,0 +1,171 @@
+{
+  "version": "reference-style-knowledge-2026-06-23",
+  "summary": {
+    "total_files": 271,
+    "image_files": 270,
+    "spreadsheet_files": 1,
+    "analyzed_files": 270,
+    "failed_files": 0,
+    "catalog_entries": 10,
+    "editorial_style_data_bytes": 212919
+  },
+  "patterns": {
+    "formats": [
+      {
+        "name": "vertical",
+        "count": 117
+      },
+      {
+        "name": "square",
+        "count": 63
+      },
+      {
+        "name": "vertical_narrow",
+        "count": 62
+      },
+      {
+        "name": "horizontal",
+        "count": 21
+      },
+      {
+        "name": "near_square_or_book",
+        "count": 7
+      }
+    ],
+    "margins": [
+      {
+        "name": "balanced margins",
+        "count": 265
+      },
+      {
+        "name": "wide whitespace",
+        "count": 3
+      },
+      {
+        "name": "tight margins / dense field",
+        "count": 2
+      }
+    ],
+    "grids": [
+      {
+        "name": "moderate column grid",
+        "count": 265
+      },
+      {
+        "name": "loose/asymmetric grid",
+        "count": 3
+      },
+      {
+        "name": "strict modular grid",
+        "count": 2
+      }
+    ],
+    "typography": [
+      {
+        "name": "sans",
+        "count": 6
+      },
+      {
+        "name": "serif",
+        "count": 4
+      }
+    ],
+    "title_positions": [
+      {
+        "name": "upper-left or grid-start title blocks",
+        "count": 3
+      },
+      {
+        "name": "centered quiet title blocks",
+        "count": 3
+      },
+      {
+        "name": "large page-filling title blocks",
+        "count": 4
+      }
+    ],
+    "density_patterns": [
+      {
+        "name": "아주 적은 정보",
+        "count": 3
+      },
+      {
+        "name": "많은 정보",
+        "count": 2
+      },
+      {
+        "name": "적은 정보",
+        "count": 2
+      },
+      {
+        "name": "보통",
+        "count": 2
+      },
+      {
+        "name": "아주 많은 정보",
+        "count": 1
+      }
+    ],
+    "genre_patterns": [
+      {
+        "name": "실험적인",
+        "count": 5
+      },
+      {
+        "name": "현대적인",
+        "count": 4
+      },
+      {
+        "name": "정보적인",
+        "count": 3
+      },
+      {
+        "name": "차분한",
+        "count": 3
+      },
+      {
+        "name": "여백이 많은",
+        "count": 3
+      },
+      {
+        "name": "학술적인",
+        "count": 2
+      },
+      {
+        "name": "날카로운",
+        "count": 2
+      },
+      {
+        "name": "조용한",
+        "count": 2
+      }
+    ]
+  },
+  "rules": [
+    {
+      "condition": "text-heavy informational book",
+      "recommended_format": "B5/A4-like vertical format or magazine ratio",
+      "recommended_grid": "8-10 columns, strict baseline, compact margins",
+      "recommended_typography": "sans-serif hierarchy, smaller metadata, clear modular blocks"
+    },
+    {
+      "condition": "literary calm book",
+      "recommended_format": "A5 or compact vertical format",
+      "recommended_grid": "4-6 columns with quiet baseline rhythm",
+      "recommended_typography": "serif/CJK batang, moderate title scale, generous whitespace"
+    },
+    {
+      "condition": "experimental visual/literary book",
+      "recommended_format": "square or slightly elongated vertical format",
+      "recommended_grid": "loose asymmetric grid, title anchored to one structural axis",
+      "recommended_typography": "high contrast in title placement, avoid direct reference imitation"
+    },
+    {
+      "condition": "catalog or archive book",
+      "recommended_format": "large vertical or square format",
+      "recommended_grid": "modular grid with metadata zone and strong margin discipline",
+      "recommended_typography": "sans-serif or neutral serif, image-free hierarchy through spacing"
+    }
+  ],
+  "failed": []
+}
