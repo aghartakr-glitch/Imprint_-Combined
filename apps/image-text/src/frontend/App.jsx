@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { T, FS, GLOBAL_CSS } from './theme.js'
-import { Header, ApiKeyButton, Field, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary } from './chrome.jsx'
+import { Header, ApiKeyButton, Field, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary, useToast, MobileTabs } from './chrome.jsx'
 
 // All user-facing UI chrome text lives here so the KOR/ENG toggle only has one place to touch --
 // content the user actually types (title/body/running head) is never translated, only labels,
@@ -120,7 +120,7 @@ const dropzoneStyle = {
   fontSize: FS.sm, fontWeight: 500, color: T.muted, background: T.bg,
 }
 export default function App() {
-  const [lang, setLang] = useState(localStorage.getItem('imprint_lang_v2') || 'en')
+  const [lang, setLang] = useState(localStorage.getItem('imprint_lang_v2') || 'ko')
   const s = STRINGS[lang]
   const [apiKey, setApiKey] = useState(localStorage.getItem('anthropic_api_key') || '')
   const [images, setImages] = useState([])
@@ -215,6 +215,8 @@ export default function App() {
       }
       setResult(body)
       setStatus('done')
+      showToast(L('레이아웃을 만들었습니다', 'Layout generated'))
+      setMPane('result')
     } catch (err) {
       setError(String(err.message || err))
       setStatus('idle')
@@ -223,9 +225,11 @@ export default function App() {
 
   const L = (ko, en) => (lang === 'ko' ? ko : en)
   const busy = status === 'generating'
+  const { show: showToast, node: toastNode } = useToast()
+  const [mPane, setMPane] = useState('input')
 
   return (
-    <div style={{ height: '100vh', background: T.bg, fontFamily: T.sans, color: T.ink, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="imp-root" style={{ height: '100vh', background: T.bg, fontFamily: T.sans, color: T.ink, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <style>{GLOBAL_CSS}</style>
       <style>{`
         .dropzone:hover { border-color: ${T.ink} !important; color: ${T.ink} !important; }
@@ -233,14 +237,17 @@ export default function App() {
         .remove-btn:hover svg { stroke: ${T.error} !important; }
       `}</style>
 
-      <Header version="1.0.0" sub="(Image+Text)" lang={lang} setLang={handleLangChange}
+      <Header version="1.0.0" sub={L('(이미지+텍스트 레이아웃)', '(Image+Text Layout)')} lang={lang} setLang={handleLangChange} dirty={!!result}
         steps={[L('입력', 'Input'), L('분석', 'Analyze'), L('출력', 'Export')]} current={result ? 2 : busy ? 1 : 0}>
         <ApiKeyButton apiKey={apiKey} L={L} onSave={saveApiKey} />
       </Header>
+      {busy && <div className="imp-progress" />}
+      {toastNode}
 
-      <div style={bodyGrid('clamp(340px,34vw,520px) 1fr')}>
+      <MobileTabs tabs={[['input', L('입력', 'Input')], ['result', L('결과·참고', 'Result')]]} value={mPane} onChange={setMPane} />
+      <div data-mpane={mPane} className="imp-body imp-cols-2" style={bodyGrid()}>
         {/* ── 좌: 입력 ─────────────────────────────────────────── */}
-        <div style={panel}>
+        <div data-pane="input" style={panel}>
           <div style={panelHead}>{s.heading}</div>
           <div style={panelBody}>
             <p style={{ fontSize: 12, color: T.muted, margin: 0, lineHeight: 1.6 }}>{s.subheading}</p>
@@ -299,15 +306,17 @@ export default function App() {
               </Field>
             </div>
 
-            <button type="button" onClick={handleGenerate} disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>
-              {busy ? s.generating : s.generate}
+            <div style={{ position: 'sticky', bottom: -20, background: T.surface, padding: '12px 0 20px', marginTop: 'auto', zIndex: 2 }}>
+            <button type="button" onClick={handleGenerate} disabled={busy} className={busy ? 'imp-busy' : undefined} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>
+              {busy && <span className="imp-spin" />}{busy ? s.generating : s.generate}
             </button>
+            </div>
             {error && <p style={{ fontSize: FS.sm, color: T.error, lineHeight: 1.5, margin: 0 }}>{error}</p>}
           </div>
         </div>
 
         {/* ── 우: 결과 · 참고 ───────────────────────────────────── */}
-        <div style={panel}>
+        <div data-pane="result" style={panel}>
           <div style={panelHead}>{result ? `${s.bestLayout} ${s.layoutTypeLabels[result.layoutFamily] || result.layoutFamily}` : s.reference}</div>
           <div style={panelBody}>
             {result && (
