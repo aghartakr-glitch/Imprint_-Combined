@@ -1,3 +1,4 @@
+import { activeTypography } from './typography/typographyContext.js'
 // A5 remains the default/fallback page size -- every constant below still describes A5 exactly as
 // before, so any caller that doesn't know about a specific generation's page_size (tests, legacy
 // call sites) keeps its old behavior unchanged.
@@ -123,7 +124,7 @@ export const TITLE_VERTICAL_POSITION_RATIO = 0.4 // title baseline sits 40% down
 // actually render in -- not always assume BODY_FONT_SIZE_PT (confirmed 2026-07-16: a 20mm-wide
 // column sized for 9pt body text was rendered as bold 14pt \SectionTitleText, which doesn't fit
 // that width and visually collided with the next column). Keep in sync with the .sty file by hand.
-export const ROLE_FONT_SIZE_PT = {
+const DEFAULT_ROLE_FONT_SIZE_PT = {
   title: TITLE_FONT_SIZE_PT,
   section_title: 14,
   section_label: 14,
@@ -146,7 +147,7 @@ export const ROLE_FONT_SIZE_PT = {
 // two rendering paths used unrelated spacing math. Bumping the intrinsic leading here moves the
 // single-block case closer to the custom inter-block gap in repairContentGroupLayout.js, so both
 // read at roughly the same line-to-line rhythm instead of one being visibly tighter.
-export const ROLE_LEADING_PT = {
+const DEFAULT_ROLE_LEADING_PT = {
   title: TITLE_LEADING_PT,
   section_title: 19,
   section_label: 19,
@@ -172,6 +173,36 @@ export const ROLE_LEADING_PT = {
 // stayed tight against their subtitle but longer ones visibly floated away from it, even though
 // the coded box-to-box gap was identical (1mm) in both cases. Solved for the factor that makes
 // the estimate match the measured 6.56mm/char: 6.56 / (28 * PT_TO_MM * CHAR_WIDTH_CALIBRATION_FACTOR).
+
+// 요청마다 다른 타이포 프로필(typography/)을 쓸 수 있도록, 아래 두 표는 지금 요청의 프로필을 먼저 보고
+// 없으면(= 프로필 없이 호출된 테스트·옛 호출처) 위의 기본값을 쓴다. 기본값은 예전 고정값과 같다.
+const ROLE_TO_PROFILE_KEY = {
+  title: 'title', section_title: 'section', section_label: 'section', label: 'section',
+  case_title: 'caseKo', case_title_ko: 'caseKo', case_title_en: 'caseEn',
+  case_body: 'body', body: 'body', credit: 'credit', caption: 'caption',
+}
+function profileRoleValue(kind, role) {
+  const p = activeTypography()
+  const k = ROLE_TO_PROFILE_KEY[role]
+  if (!p || !k) return undefined
+  return k === 'body' ? (kind === 'size' ? p.bodyPt : p.bodyLeadingPt) : p[kind === 'size' ? k + 'Pt' : k + 'LeadingPt']
+}
+const roleTable = (defaults, kind) => new Proxy(defaults, {
+  get: (target, prop) => (typeof prop === 'string' ? (profileRoleValue(kind, prop) ?? target[prop]) : target[prop]),
+})
+export const ROLE_FONT_SIZE_PT = roleTable(DEFAULT_ROLE_FONT_SIZE_PT, 'size')
+export const ROLE_LEADING_PT = roleTable(DEFAULT_ROLE_LEADING_PT, 'leading')
+
+// 본문 글자 폭·행 높이: 프로필이 있으면 그 본문 크기로, 없으면 예전 상수(CHAR_WIDTH_MM, LINE_HEIGHT_MM)로.
+export const charWidthMm = () => {
+  const p = activeTypography()
+  return p ? p.bodyPt * PT_TO_MM * CHAR_WIDTH_CALIBRATION_FACTOR : CHAR_WIDTH_MM
+}
+export const lineHeightMm = () => {
+  const p = activeTypography()
+  return p ? p.bodyLeadingPt * PT_TO_MM : LINE_HEIGHT_MM
+}
+
 export const ROLE_BOLD_WIDTH_FACTOR = {
   title: 0.74,
   section_title: 1.1,

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { T, FS, GLOBAL_CSS } from './theme.js'
-import { Header, ApiKeyButton, Field, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary } from './chrome.jsx'
+import { pagesToIdml } from '../export/idml/pagesToFrameDoc.js'
+import { Header, ApiKeyButton, Field, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary, btnSecondary } from './chrome.jsx'
 
 // All user-facing UI chrome text lives here so the KOR/ENG toggle only has one place to touch --
 // content the user actually types (title/body/running head) is never translated, only labels,
@@ -23,6 +24,9 @@ const STRINGS = {
     pageSizeOptions: { A5: 'A5', A4: 'A4', B5: 'B5' },
     columnsOptions: { 1: '1단', 2: '2단', 3: '3단', 4: '4단', 5: '5단', 6: '6단' },
     gridModeOptions: { strict: '엄격한 그리드', flexible: '유연한 그리드' },
+    typographyLabel: '타이포 (본문 크기·서체·제목 비율)',
+    typographyOptions: { auto: '자동 (슬기와 민 사례 값 + 타이포 규칙)', classic: '클래식 산세리프 9/15', 'compact-sans': '촘촘한 산세리프 8.5/13.5', 'airy-sans': '여유 있는 산세리프 10/16.5', 'editorial-serif': '에디토리얼 명조 9.5/15.5', 'literary-serif': '문학 명조 10/16.5', 'dense-serif': '촘촘한 명조 8.5/13.5' },
+    typographyUsed: '적용된 타이포',
     generate: 'Generate',
     generating: '생성 중...',
     errNoImage: '이미지를 1장 이상 선택하세요.',
@@ -63,6 +67,9 @@ const STRINGS = {
     pageSizeOptions: { A5: 'A5', A4: 'A4', B5: 'B5' },
     columnsOptions: { 1: '1 col', 2: '2 col', 3: '3 col', 4: '4 col', 5: '5 col', 6: '6 col' },
     gridModeOptions: { strict: 'Strict grid', flexible: 'Flexible grid' },
+    typographyLabel: 'Typography (body size, typeface, heading scale)',
+    typographyOptions: { auto: 'Auto (Sulki and Min case values + typography rules)', classic: 'Classic Sans 9/15', 'compact-sans': 'Compact Sans 8.5/13.5', 'airy-sans': 'Airy Sans 10/16.5', 'editorial-serif': 'Editorial Serif 9.5/15.5', 'literary-serif': 'Literary Serif 10/16.5', 'dense-serif': 'Dense Serif 8.5/13.5' },
+    typographyUsed: 'Typography applied',
     generate: 'Generate',
     generating: 'Generating...',
     errNoImage: 'Select at least one image.',
@@ -132,6 +139,7 @@ export default function App() {
   const [pageSize, setPageSize] = useState('A5')
   const [columns, setColumns] = useState('4')
   const [gridMode, setGridMode] = useState('flexible')
+  const [typographyPreset, setTypographyPreset] = useState('auto')
   const [forcedFullBleedIndices, setForcedFullBleedIndices] = useState(new Set())
   const [runningHeadText, setRunningHeadText] = useState('')
 
@@ -199,7 +207,7 @@ export default function App() {
     form.append('text', text)
     if (apiKey) form.append('apiKey', apiKey)
     form.append('userLayoutSettings', JSON.stringify({
-      page_size: pageSize, columns: Number(columns), grid_mode: gridMode,
+      page_size: pageSize, columns: Number(columns), grid_mode: gridMode, typography_preset: typographyPreset,
       forced_full_bleed_images: [...forcedFullBleedIndices].map((i) => i + 1),
       allow_unforced_full_bleed: false,
       running_head_text: runningHeadText,
@@ -222,6 +230,26 @@ export default function App() {
   }
 
   const L = (ko, en) => (lang === 'ko' ? ko : en)
+
+  // InDesign(.idml) 내보내기: 서버가 저장한 layout.json 의 idmlSource 를 읽어 브라우저에서 변환한다.
+  async function exportIdml() {
+    try {
+      const res = await fetch(result.pagesPdf.replace(/pages\.pdf$/, 'layout.json'))
+      if (!res.ok) throw new Error(`layout.json ${res.status}`)
+      const layout = await res.json()
+      if (!layout.idmlSource) throw new Error(L('이 결과에는 내보내기용 정보가 없습니다. 다시 생성해 주세요.', 'This result has no export data. Please generate again.'))
+      const { bytes, warnings } = pagesToIdml(layout.idmlSource)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.adobe.indesign-idml-package' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `imprint-${result.runId}.idml`
+      document.body.appendChild(a); a.click(); document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      if (warnings.length) alert(`InDesign(.idml)\n\n- ${warnings.join('\n- ')}`)
+    } catch (e) {
+      alert(`InDesign export failed: ${e.message}`)
+    }
+  }
   const busy = status === 'generating'
 
   return (
@@ -297,6 +325,13 @@ export default function App() {
                   </select>
                 </div>
               </Field>
+              <div style={{ marginTop: 12 }}>
+                <Field label={s.typographyLabel}>
+                  <select value={typographyPreset} onChange={(e) => setTypographyPreset(e.target.value)} style={selectStyle}>
+                    {Object.entries(s.typographyOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </Field>
+              </div>
             </div>
 
             <button type="button" onClick={handleGenerate} disabled={busy} style={{ ...primaryBtn, opacity: busy ? 0.6 : 1 }}>
@@ -313,6 +348,7 @@ export default function App() {
             {result && (
               <div style={{ background: T.bg, borderRadius: 12, padding: 16 }}>
                 <p style={{ fontSize: FS.xs, fontFamily: T.mono, color: T.muted, margin: '0 0 6px' }}>{s.styleLine(result.style, result.runId)}</p>
+                {result.typography && <p style={{ fontSize: FS.xs, fontFamily: T.mono, color: T.muted, margin: '0 0 6px' }}>{s.typographyUsed}: {result.typography.label} · {result.typography.bodyPt}/{result.typography.bodyLeadingPt}pt · title {result.typography.titlePt}pt</p>}
                 {result.reason && <p style={{ fontSize: FS.sm, color: T.muted, margin: '0 0 8px' }}>{s.reasonLine} {result.reason}</p>}
                 {result.bestEffortUsed && (
                   <p style={{ fontSize: FS.sm, color: T.warning, background: '#FFF8E1', padding: '8px 10px', borderRadius: 10 }}>⚠️ {result.bestEffortWarning}</p>
@@ -326,6 +362,10 @@ export default function App() {
                 ) : (
                   <p style={{ fontSize: FS.sm, color: T.error, margin: 0 }}>{s.compileFail}</p>
                 )}
+                <button type="button" onClick={exportIdml} style={{ ...btnSecondary, alignSelf: 'flex-start', marginTop: 8 }}
+                  title={L('이 레이아웃을 InDesign 파일(.idml)로 저장합니다. 이미지는 경로로 연결되고 글꼴은 설치되어 있어야 합니다.', 'Save this layout as an InDesign file (.idml). Images are linked by path and fonts must be installed.')}>
+                  ⬇ InDesign(.idml)
+                </button>
               </div>
             )}
 

@@ -1,5 +1,4 @@
 import {
-  BODY_LEADING_PT,
   CHAR_WIDTH_CALIBRATION_FACTOR,
   PT_TO_MM,
   ROLE_BOLD_WIDTH_FACTOR,
@@ -21,7 +20,7 @@ export function isBodyLikeRole(role = 'body') {
 }
 
 export function leadingMmFor(role = 'body') {
-  return (ROLE_LEADING_PT[role] ?? BODY_LEADING_PT) * PT_TO_MM
+  return (ROLE_LEADING_PT[role] ?? ROLE_LEADING_PT.body) * PT_TO_MM
 }
 
 export function estimateTextCapacityMm(wMm, hMm, role = 'body') {

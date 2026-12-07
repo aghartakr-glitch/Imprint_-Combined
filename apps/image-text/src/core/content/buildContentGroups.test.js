@@ -45,8 +45,9 @@ test('a heading-only group is skipped as an image anchor while a prose group exi
     imageCount: 1,
   })
 
-  assert.deepEqual(groups[0].images, [], 'a lone heading must not be the anchor')
-  assert.deepEqual(groups[1].images, ['image_1'])
+  assert.equal(groups.length, 1, 'the heading joins the body that follows it')
+  assert.deepEqual(groups[0].text_sources, ['paragraph_1', 'paragraph_2'])
+  assert.deepEqual(groups[0].images, ['image_1'])
 })
 
 test('an odd surplus image goes to the longest group, and every image is assigned', () => {

@@ -1,5 +1,5 @@
 import {
-  TEXT_BOX_WIDTH_MM, TEXT_BOX_HEIGHT_MM, COLUMN_GUTTER_MM, CHAR_WIDTH_MM, LINE_HEIGHT_MM,
+  TEXT_BOX_WIDTH_MM, TEXT_BOX_HEIGHT_MM, COLUMN_GUTTER_MM, charWidthMm, lineHeightMm,
 } from './layoutConstants.js'
 import { sliceAtWordBoundary } from './paginateGridPlan.js'
 import { isBodyLikeRole, textHeightMm } from './textMeasure.js'
@@ -66,15 +66,15 @@ function isReflowableBody(block) {
 // Inverse of estimateTextCapacityMm: how tall a box at this column width needs to be to hold N
 // characters (rounded up to a whole number of lines).
 function heightForChars(charCount, columnWidthMm) {
-  const charsPerLine = Math.max(1, Math.floor(columnWidthMm / CHAR_WIDTH_MM))
+  const charsPerLine = Math.max(1, Math.floor(columnWidthMm / charWidthMm()))
   const lines = Math.max(1, Math.ceil(charCount / charsPerLine))
-  return lines * LINE_HEIGHT_MM
+  return lines * lineHeightMm()
 }
 
 // How many characters fit in this much vertical space at this column width.
 function charsForHeight(heightMm, columnWidthMm) {
-  const charsPerLine = Math.max(1, Math.floor(columnWidthMm / CHAR_WIDTH_MM))
-  const lines = Math.max(0, Math.floor(heightMm / LINE_HEIGHT_MM))
+  const charsPerLine = Math.max(1, Math.floor(columnWidthMm / charWidthMm()))
+  const lines = Math.max(0, Math.floor(heightMm / lineHeightMm()))
   return charsPerLine * lines
 }
 
@@ -167,7 +167,7 @@ function createMultiColumnTextLayoutForRun(pages, userLayoutSettings = {}, { con
       }
 
       const availableHeight = contentHeightMm - yMm
-      if (availableHeight < LINE_HEIGHT_MM) {
+      if (availableHeight < lineHeightMm()) {
         yMm -= gap
         advanceColumn()
         continue
@@ -258,7 +258,7 @@ function createMultiColumnTextLayout(page, userLayoutSettings = {}, { contentWid
 
       while (remaining.length > 0) {
         let availableHeight = pageHeight - yMm
-        if (availableHeight < LINE_HEIGHT_MM) {
+        if (availableHeight < lineHeightMm()) {
           colIdx += 1
           if (colIdx >= columnCount) {
             flushPage()

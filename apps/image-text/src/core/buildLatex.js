@@ -7,6 +7,8 @@ import {
   BODY_FONT_SIZE_PT, BODY_LEADING_PT,
   TITLE_FONT_SIZE_PT, TITLE_LEADING_PT, TITLE_VERTICAL_POSITION_RATIO,
 } from './layoutConstants.js'
+import { DEFAULT_TYPOGRAPHY, profileToTemplateValues } from './typography/typographyProfile.js'
+import { activeTypography } from './typography/typographyContext.js'
 import { stripMarkdownHeadingMarkers } from './text/parseMarkdownDocument.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -36,7 +38,7 @@ const DEFAULT_GEOMETRY = {
   marginOuterMm: MARGIN_OUTER_MM,
 }
 
-export function buildStyleTex({ fontsDir, geometry = DEFAULT_GEOMETRY }) {
+export function buildStyleTex({ fontsDir, geometry = DEFAULT_GEOMETRY, typography = activeTypography() ?? DEFAULT_TYPOGRAPHY }) {
   const template = readFileSync(join(TEMPLATE_DIR, 'page_style_template.sty'), 'utf-8')
   return fillTemplate(template, {
     PAGE_WIDTH: geometry.pageWidthMm,
@@ -52,20 +54,7 @@ export function buildStyleTex({ fontsDir, geometry = DEFAULT_GEOMETRY }) {
     // it too — sans-serif instead of PRD's serif spec, but reliably correct rather than
     // silently broken. Distinguished from the title purely by size/weight (9pt/regular vs
     // 28pt/bold), not by typeface family.
-    BODY_FONT_FILE_EN: 'NotoSansKR-Regular',
-    BODY_FONT_FILE_KR: 'NotoSansKR-Regular',
-    BODY_FONT_FILE_BOLD: 'NotoSansKR-Bold',
-    BODY_FONT_FILE_KR_BOLD: 'NotoSansKR-Bold',
-    BODY_FONT_FILE_EXT: 'ttf',
-    BODY_FONT_SIZE: BODY_FONT_SIZE_PT,
-    BODY_LEADING: BODY_LEADING_PT,
-    HEADING_FONT_FILE_EN: 'NotoSansKR-Regular',
-    HEADING_FONT_FILE_KR: 'NotoSansKR-Regular',
-    HEADING_FONT_FILE_BOLD: 'NotoSansKR-Bold',
-    HEADING_FONT_FILE_KR_BOLD: 'NotoSansKR-Bold',
-    HEADING_FONT_FILE_EXT: 'ttf',
-    TITLE_FONT_SIZE: TITLE_FONT_SIZE_PT,
-    TITLE_LEADING: TITLE_LEADING_PT,
+    ...profileToTemplateValues(typography),
   })
 }
 

@@ -195,6 +195,7 @@ function handleGenerate(req, res, { uploadsDir, outputsDir, mockMode }) {
         style: result.style,
         outputUnit: result.outputUnit,
         layoutFamily: result.layoutFamily,
+        typography: result.typography,
         basePatternReference: result.basePatternReference,
         reason: result.selected.plan.reason,
         pagesPdf: `/outputs/${result.runId}/${folderName}/pages.pdf`,

@@ -94,22 +94,22 @@
 % why (confirmed 2026-07-28 from a real page: "전시 포스터와 인쇄물" section's body paragraph
 % rendered entirely in bold, immediately after its bold section-label heading, in the same
 % minipage). Body text must never be bold regardless of what heading precedes it in the same box.
-\newcommand{\SectionTitleText}[1]{{\fontsize{14pt}{19pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
-\newcommand{\CaseTitleKoText}[1]{{\fontsize{11pt}{15pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
-\newcommand{\CaseTitleEnText}[1]{{\fontsize{10pt}{14pt}\selectfont\bfseries\HeadingRaggedRight\MakeUppercase{#1}\par}}
+\newcommand{\SectionTitleText}[1]{{\fontsize{{{SECTION_SIZE}}pt}{{{SECTION_LEADING}}pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
+\newcommand{\CaseTitleKoText}[1]{{\fontsize{{{CASE_KO_SIZE}}pt}{{{CASE_KO_LEADING}}pt}\selectfont\bfseries\HeadingRaggedRight #1\par}}
+\newcommand{\CaseTitleEnText}[1]{{\fontsize{{{CASE_EN_SIZE}}pt}{{{CASE_EN_LEADING}}pt}\selectfont\bfseries\HeadingRaggedRight\MakeUppercase{#1}\par}}
 \newcommand{\CaseBodyText}[1]{\fontsize{{{BODY_FONT_SIZE}}pt}{{{BODY_LEADING}}pt}\selectfont\NoHyphenRaggedRight #1\par}
-\newcommand{\CreditText}[1]{\fontsize{7pt}{9pt}\selectfont\itshape #1\par}
+\newcommand{\CreditText}[1]{\fontsize{{{CREDIT_SIZE}}pt}{{{CREDIT_LEADING}}pt}\selectfont\itshape #1\par}
 % 사진 출처 캡션: 이미지 우하단에 얹히므로 배경 칩을 깔아 사진 위에서도 읽히게 한다.
 % \colorbox 안에서 흰 글씨 -- 목표 지면의 캡션 처리와 같은 방식.
-\newcommand{\CaptionText}[1]{\fontsize{6.5pt}{8pt}\selectfont\hfill\colorbox{black}{\color{white}\,#1\,}\par}
-\newcommand{\PageNumberText}[1]{\fontsize{9pt}{11pt}\selectfont #1}
-\newcommand{\RunningHeadText}[1]{\fontsize{8pt}{10pt}\selectfont #1}
+\newcommand{\CaptionText}[1]{\fontsize{{{CAPTION_SIZE}}pt}{{{CAPTION_LEADING}}pt}\selectfont\hfill\colorbox{black}{\color{white}\,#1\,}\par}
+\newcommand{\PageNumberText}[1]{\fontsize{{{FOLIO_SIZE}}pt}{{{FOLIO_LEADING}}pt}\selectfont #1}
+\newcommand{\RunningHeadText}[1]{\fontsize{{{RUNNING_HEAD_SIZE}}pt}{{{RUNNING_HEAD_LEADING}}pt}\selectfont #1}
 % Running-head treatment variants (2026-09-29): RunningHeadText alone meant every generated
 % document's header looked identical regardless of content -- there was no second option for
 % buildLatex.js to reach for. Two more variants give the LLM's typographic_theme choice something
 % real to render differently, not just a label that never changes the output.
-\newcommand{\RunningHeadTextItalic}[1]{\fontsize{7.5pt}{9pt}\itshape\selectfont #1}
-\newcommand{\RunningHeadTextCaps}[1]{\fontsize{7pt}{9pt}\selectfont\MakeUppercase{#1}}
+\newcommand{\RunningHeadTextItalic}[1]{\fontsize{{{RUNNING_HEAD_ITALIC_SIZE}}pt}{{{RUNNING_HEAD_ITALIC_LEADING}}pt}\itshape\selectfont #1}
+\newcommand{\RunningHeadTextCaps}[1]{\fontsize{{{RUNNING_HEAD_CAPS_SIZE}}pt}{{{RUNNING_HEAD_CAPS_LEADING}}pt}\selectfont\MakeUppercase{#1}}
 
 % 제목(섹션 오프너) 전용 서체: PRD 4.5의 제목/구조용 산세리프인 Noto Sans KR을
 % 본문 세리프(IBM Plex Serif)와는 별도의 폰트 패밀리로 선언한다.

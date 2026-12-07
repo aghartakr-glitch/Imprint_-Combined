@@ -6,6 +6,8 @@ import { analyzeContentStructure } from '../src/core/contentStructure.js'
 import { buildImageMetadata, estimateImageHierarchy } from '../src/core/imageHierarchy.js'
 import { decideOutputUnit } from '../src/core/outputUnit.js'
 import { textDensityFromLength } from '../src/core/textDensity.js'
+import { pickTypographyProfile } from '../src/core/typography/typographyProfile.js'
+import { runWithTypography, activeTypography } from '../src/core/typography/typographyContext.js'
 import { retrieveLayoutReferences } from '../src/core/retrieveLayoutReferences.js'
 import { callLayoutLLM } from '../src/core/callLayoutLLM.js'
 import { buildFallbackLayoutPlan } from '../src/core/fallbackLayoutPlan.js'
@@ -53,7 +55,7 @@ import {
   writeDebugStage, summarizeResolvedPages, coordinateTable, overlapReport,
 } from './debugDump.mjs'
 import {
-  BODY_FONT_SIZE_PT, BODY_LEADING_PT, GRID_COLUMNS, GRID_ROWS, resolvePageGeometry,
+  GRID_COLUMNS, GRID_ROWS, resolvePageGeometry,
 } from '../src/core/layoutConstants.js'
 
 // Compact form sent to the LLM on every call -- the full imprint_pattern_library_v0.2.json (with
@@ -111,7 +113,21 @@ export function shouldSkipLlmForSpecializedLayout({ hasSpecializedCandidate, use
 // Layout Reconstructor -> Layout Refiner -> Layout Estimator -> Best Layout Selector -> LaTeX
 // Renderer. User Feedback Logger is storage-only plumbing (see logUserFeedback.js) since there is
 // no editing UI yet to actually generate feedback.
-export async function runGeneration({
+// 요청마다 타이포 프로필(본문 크기·행간·제목 스케일·서체 계열)을 정해 파이프라인 전체에 적용한다.
+// userLayoutSettings.typography_preset 으로 직접 고를 수 있고, 'auto'(기본)면 글 길이·이미지 수·시드로 고른다.
+export async function runGeneration(args) {
+  const settings = args.userLayoutSettings ?? {}
+  const text = String(args.text ?? '')
+  const profile = pickTypographyProfile({
+    preset: settings.typography_preset ?? 'auto',
+    textDensity: textDensityFromLength(text.length),
+    imageCount: (args.imagePaths ?? []).length,
+    seed: `${args.title ?? ''}|${text.slice(0, 200)}|${args.seq ?? ''}|${Date.now()}`,
+  })
+  return runWithTypography(profile, () => runGenerationInner(args))
+}
+
+async function runGenerationInner({
   imagePaths, text, title, outputsRoot = OUTPUTS_DIR, fontsDir = FONTS_DIR, date, seq, llmOptions = {},
   userControls = {}, userLayoutSettings = {}, diversityHistoryPath = join(LOGS_DIR, 'recent-layouts.json'),
   userFeedbackPath = join(LOGS_DIR, 'user-layout-preferences.json'),
@@ -762,6 +778,15 @@ export async function runGeneration({
       designSequence: selected.plan.design_sequence,
       pageCount: selected.resolvedPages.length,
       pages: selected.resolvedPages,
+      // InDesign(.idml) 내보내기용: main.tex 를 만들 때 실제로 쓴 입력을 그대로 보관한다 (기존 필드는 그대로).
+      idmlSource: {
+        pages: finalPages,
+        geometry: selectedPageGeometry,
+        typographicTheme: selected.plan.typographic_theme,
+        runningHeadText: userLayoutSettings.running_head_text ?? '',
+        typography: activeTypography(),
+        footnotes: footnotes ?? null,
+      },
     },
   })
 
@@ -854,8 +879,9 @@ export async function runGeneration({
       composition_strategy: selected.plan.composition_strategy,
       base_pattern_reference: selected.plan.base_pattern_reference,
       layout_intent: selected.plan.layout_intent,
-      body_font_size_pt: BODY_FONT_SIZE_PT,
-      body_leading_pt: BODY_LEADING_PT,
+      typography_profile: activeTypography(),
+      body_font_size_pt: activeTypography().bodyPt,
+      body_leading_pt: activeTypography().bodyLeadingPt,
       grid: { columns: GRID_COLUMNS, rows: GRID_ROWS },
     },
     llm_cost_budget: llmResult.costBudget ?? null,
@@ -951,6 +977,7 @@ export async function runGeneration({
     style: selected.plan.style,
     outputUnit: selected.plan.output_unit,
     layoutFamily: selected.plan.layout_family,
+    typography: activeTypography(),
     basePatternReference: selected.plan.base_pattern_reference,
     pageCount: selected.resolvedPages.length,
     compile: compileResult,

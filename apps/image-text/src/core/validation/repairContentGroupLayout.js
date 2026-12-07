@@ -27,6 +27,7 @@ import {
   GRID_COLUMNS, GRID_ROWS, TEXT_BOX_HEIGHT_MM,
   MIN_READABLE_COLUMN_WIDTH_MM, resolvePageGeometry,
 } from '../layoutConstants.js'
+import { HEADING_ROLES } from '../content/buildContentGroups.js'
 
 // Gaps INSIDE one content group, in mm. These are deliberately far smaller than a grid row pitch
 // (11.2mm row + 4mm gutter = 15.2mm): a Korean heading and its English counterpart belong one line
@@ -580,14 +581,25 @@ function packGroups(groups, gridSpec, textBlocks, lookup, forcedIds = new Set(),
       }
     }
     if (splitIndex >= entries.length) return null
+    // Never end a page on a heading: carry trailing headings over with the text they introduce.
+    while (splitIndex > 1 && HEADING_ROLES.has(entries[splitIndex - 1].sourceRole || entries[splitIndex - 1].el.role)) splitIndex -= 1
     return {
       fitEntries: entries.slice(0, splitIndex),
       remainingEntries: entries.slice(splitIndex),
     }
   }
 
+  // A group that misses one page by a row or two keeps together if its image gives up that height.
+  const shrinkImageToFit = (entries) => {
+    const overflow = rowsOf(entries) - gridSpec.rows
+    if (overflow <= 0 || overflow > 2) return entries
+    const index = entries.findIndex((entry) => entry.el.type === 'image' && entry.rows - overflow >= 3)
+    if (index < 0) return entries
+    return entries.map((entry, i) => (i === index ? { ...entry, rows: entry.rows - overflow } : entry))
+  }
+
   const placeEntriesAcrossFreshPages = (initialEntries, colStart, colSpan) => {
-    let remaining = initialEntries
+    let remaining = shrinkImageToFit(initialEntries)
     let guard = 0
     while (remaining.length > 0 && guard < 100) {
       guard += 1

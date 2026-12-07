@@ -1,3 +1,4 @@
+import { activeTypography } from './typography/typographyContext.js'
 // System prompt extends imprint_llm_layout_planner_prompt_v0.2.md's System Prompt section with
 // the v0.4 supplement's additional decisions (output_unit, layout_purpose, image_hierarchy,
 // image_text_relation, composition_strategy, design_sequence, object_position, N candidates).
@@ -40,7 +41,7 @@ Your forbidden actions:
 Fixed constraints:
 - A5 portrait page: 148mm x 210mm. Spread preview: 296mm x 210mm.
 - Margins: top 16mm, bottom 18mm, inner 18mm, outer 14mm (or user's margin_preset if provided).
-- Body font size: 9pt. Body leading: 15pt.
+- Body font size and leading: fixed per document by the "Typography profile" given in the user prompt (default 9pt / 15pt when none is given). Never change them.
 - Image fit: contain. Preserve image aspect ratio.
 - Text overlay is forbidden. Body overflow continues to next page without shrinking.
 - Grid: use the column count specified in user's grid settings if provided (default 6 columns, 12 rows).
@@ -204,6 +205,14 @@ function buildInternalRequirements(inputMetadata) {
 - Return JSON only, no prose before or after it.`
 }
 
+// 이 문서의 타이포 프로필(본문 크기·행간, 제목 계열 크기, 서체 계열)을 모델에 알려 준다.
+// 모델은 이 값을 바꿀 수 없고, 단 용량과 위계를 판단할 때 참고만 한다.
+function typographyLine() {
+  const t = activeTypography()
+  if (!t) return undefined
+  return `Typography profile (fixed for this document, do not change): ${t.label} -- body ${t.bodyPt}pt/${t.bodyLeadingPt}pt (${t.bodyFamily}), title ${t.titlePt}pt, section heading ${t.sectionPt}pt, case heading ${t.caseKoPt}pt, caption ${t.captionPt}pt. Larger body size means fewer characters per box -- size boxes accordingly.`
+}
+
 export function buildUserPrompt({
   inputMetadata,
   contentStructure,
@@ -239,6 +248,7 @@ for that exact element_id is too small for its text_source's char_count. Increas
 col_span) for that element until its box capacity comfortably exceeds the character count reported.
 For every "겹칩니다" / "overlap" issue above: move the two named elements so their grid boxes no
 longer intersect and keep the required mm gap (text-text 3mm, text-image 4mm, image-image 3mm).` : undefined,
+    typographyLine(),
     `Input metadata:\n${JSON.stringify(inputMetadata)}`,
     `Content structure:\n${JSON.stringify(contentStructure ?? {})}`,
     documentStructure ? `Document structure (sections and layout hints):\n${JSON.stringify(documentStructure)}` : undefined,

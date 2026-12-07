@@ -18,6 +18,32 @@ function isBodyLikeRole(role) {
   return role === 'body' || role === 'continuation_body' || role === 'quote' || role === 'list_item'
 }
 
+export const HEADING_ROLES = new Set([
+  'title', 'section_title', 'section_label', 'entry_label', 'label',
+  'case_title', 'case_title_ko', 'case_title_en',
+])
+
+// Keep-with-next: a blank line under a heading would otherwise make the heading a group of its own,
+// and groups may be split across pages -- leaving the heading stranded at the foot of one page with
+// its body on the next. Walks backwards so stacked headings (KO then EN) all join the same body.
+// A heading with nothing but headings after it is left as it is.
+function keepHeadingsWithBody(groups) {
+  const merged = [...groups]
+  for (let i = merged.length - 2; i >= 0; i -= 1) {
+    const heading = merged[i]
+    const next = merged[i + 1]
+    if (!heading.heading_only || next.heading_only) continue
+    merged.splice(i, 2, {
+      ...next,
+      text_sources: [...heading.text_sources, ...next.text_sources],
+      char_count: heading.char_count + next.char_count,
+      first_index: heading.first_index,
+      text: [heading.text, next.text].filter(Boolean).join(' '),
+    })
+  }
+  return merged.map(({ heading_only: _headingOnly, ...group }, index) => ({ ...group, group: index }))
+}
+
 // Stopwords/noise a filename commonly carries that would otherwise "match" almost any paragraph
 // (uploader-added numbering prefixes like "2_2.", the original file extension, generic photo
 // jargon). Kept short and Korean/English-neutral -- this is a hint mechanism, not a parser, so a
@@ -78,14 +104,15 @@ export function buildContentGroups({ textBlocks = [], imageCount = 0, imageNames
   const blocks = Array.isArray(textBlocks) ? textBlocks : []
 
   // Collapse blocks into ordered groups keyed by the author's blank-line boundaries.
-  const groups = []
+  const rawGroups = []
   const indexByKey = new Map()
   blocks.forEach((block, index) => {
     const key = block.group_id != null ? `g${block.group_id}` : `b${index}`
     if (!indexByKey.has(key)) {
-      indexByKey.set(key, groups.length)
-      groups.push({
-        group: groups.length,
+      indexByKey.set(key, rawGroups.length)
+      rawGroups.push({
+        group: rawGroups.length,
+        heading_only: true,
         text_sources: [],
         images: [],
         char_count: 0,
@@ -94,12 +121,15 @@ export function buildContentGroups({ textBlocks = [], imageCount = 0, imageNames
         text: '',
       })
     }
-    const group = groups[indexByKey.get(key)]
+    const group = rawGroups[indexByKey.get(key)]
+    if (!HEADING_ROLES.has(block.role)) group.heading_only = false
     group.text_sources.push(`paragraph_${index + 1}`)
     group.char_count += Number.isFinite(block.char_count) ? block.char_count : (block.text || '').length
     group.text += `${group.text ? ' ' : ''}${block.text || ''}`
     if (isBodyLikeRole(block.role)) group.has_body = true
   })
+
+  const groups = keepHeadingsWithBody(rawGroups)
 
   // Distribute images across groups. Prefer groups that carry prose -- an image anchored to a lone
   // heading sits next to a label instead of the passage it illustrates. If the document is nothing
