@@ -13,6 +13,7 @@ import { resolveParams } from '../src/core/resolveParams.js'
 import { generateCoverPipeline } from '../src/core/aiPipeline.js'
 import { matchReferences } from '../src/core/referenceMatch.js'
 import { matchCoverLayouts } from '../src/core/coverLayoutMatch.js'
+import { selectCoverReferences, formatReferenceText, toLayoutMatches } from '../src/core/coverReferences.js'
 import { hasXelatex, compile } from './compile.mjs'
 
 loadEnv()
@@ -63,21 +64,6 @@ async function datasetRules() {
   return _datasetRules
 }
 
-// 사용자 의도와 가장 관련 있는 레코드를 토큰 겹침으로 선택 (최대 topN개)
-function pickRelevantRules(rules, info, topN = 5) {
-  const query = [info.intent, info.description, info.reference_style, info.keywords, info.대상분류]
-    .filter(Boolean).join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
-  const qSet = new Set(query)
-  const scored = rules.map(r => {
-    const text = [r.생성키워드, r.적합용도, r.레이아웃유형, r.재사용전략, r.대상분류]
-      .filter(Boolean).join(' ').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
-    const score = text.filter(t => qSet.has(t)).length
-    return { r, score }
-  })
-  scored.sort((a, b) => b.score - a.score)
-  return scored.slice(0, topN).map(s => s.r)
-}
-
 // 장르 매칭된(pickRelevantRules) 실측 표지들의 실제 판형(mm) 범위를 뽑는다.
 // resolveBlocksLayout이 이 범위로 width_mm/height_mm을 강제 클램프해, LLM이 뭘 고르든
 // "책이 아닌" 판형(예: 148×320mm)이 최종 출력에 나오는 걸 코드 레벨에서 막는다.
@@ -100,18 +86,6 @@ function computeTrimBounds(relevant) {
   const w = trimOutliers(widths)
   const h = trimOutliers(heights)
   return { width: pad(Math.min(...w), Math.max(...w)), height: pad(Math.min(...h), Math.max(...h)) }
-}
-
-function formatDatasetRules(rules) {
-  return rules.map(r => [
-    `[${r.레퍼런스번호}] ${r.대표제목 || ''} | ${r.대상분류 || ''} | ${r.레이아웃유형 || ''}`,
-    `  판형: ${r.실제가로밀리미터}×${r.실제세로밀리미터}mm | 열${r.추정열수 || '?'}×행${r.추정행수 || '?'} | 빈공간 ${r.빈공간비율 || '?'}%`,
-    `  여백(상/좌/우/하): ${r.상단여백밀리미터}/${r.좌측여백밀리미터}/${r.우측여백밀리미터}/${r.하단여백밀리미터}mm`,
-    `  제목위치: ${r.제목영역상대좌표 || '-'} | 부제: ${r.소제목영역상대좌표 || '-'} | 저자: ${r.저자영역상대좌표 || '-'}`,
-    `  서체지시: ${r.서체생성지시 || '-'}`,
-    `  레이아웃지시: ${r.레이아웃생성지시 || '-'}`,
-    `  키워드: ${r.생성키워드 || '-'}`,
-  ].filter(Boolean).join('\n')).join('\n\n')
 }
 
 async function findReferences(p, topN = 3) {
@@ -293,7 +267,12 @@ async function buildAiDesign(info) {
 
   try {
     console.log('[imprint-cover] 자연어 의도 → LLM blocks[] 생성 (실제 API 호출)')
-    // 레퍼런스 텍스트는 토큰 비용이 높아서 제거 — LLM이 책 내용만으로도 충분히 판단 가능
+    // 표지 데이터셋에서 책과 맞는 3건만 골라 참고로 붙인다(전체를 넣으면 토큰 비용이 크다).
+    // 코퍼스에서 분석 신뢰도가 낮다고 표시된 번호는 제외한다.
+    const lowConfidence = new Set((await coverLayoutCorpus()).filter((c) => c.usable === false).map((c) => c.ref_id))
+    const references = selectCoverReferences(await datasetRules(), info, { topN: 3, excludeIds: lowConfidence })
+    const layoutMatches = toLayoutMatches(references)
+    console.log(`[imprint-cover] 표지 데이터 참고: ${layoutMatches.map((m) => m.ref_id).join(', ') || '없음'}`)
     if (info.intent || info.avoid) console.log(`[imprint-cover] 사용자 의도 기반 설계`)
     // 실측 사고: LLM이 자기 판단으로 148×320mm 같은 "책이 아닌" 판형을 만들어도 코드가
     // 막지 못했다 — resolveBlocksLayout의 클램프가 실제 289건 데이터셋과 무관한 범용
@@ -303,7 +282,7 @@ async function buildAiDesign(info) {
     const trimBounds = null
     const module = process.env.USE_MOCK_LLM === 'true' ? './llm-mock.mjs' : './llm.mjs'
     const { generateCoverDesignLite } = await import(module)
-    const design = await generateCoverDesignLite({ info, referenceText: '', intentHint: intent })
+    const design = await generateCoverDesignLite({ info, referenceText: formatReferenceText(references), intentHint: intent })
     design._trimBounds = trimBounds
     // 서체 선택(2026-07-20~)은 레이아웃과 별개의 2차 호출이다 — 실패해도 표지 생성 자체를
     // 막지 않는다(font_overrides가 비면 resolveBlocksLayout이 이미 기본 서체로 안전하게
@@ -376,7 +355,7 @@ async function buildAiDesign(info) {
         design._blockColorError = reason
       }
     }
-    return { aiDesign: design, layoutMatches: [], aiDesignError: null }
+    return { aiDesign: design, layoutMatches, aiDesignError: null }
   } catch (e) {
     const reason = String(e.message || e)
     console.error('[imprint-cover] LLM blocks 생성 실패, safe_fallback:', reason)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { T, GLOBAL_CSS } from './theme.js'
+import { coverToIdml } from './export/idml/coverToFrameDoc.js'
 import { Header, StatusPill, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary, btnSecondary } from './chrome.jsx'
 
 const COVER_VERSION = '0.6.0'
@@ -49,7 +50,7 @@ const STRINGS = {
     aiJudgeReal: 'AI 디자인 판단 근거 (실제 LLM 호출)', aiJudgeFallback: '디자인 판단 근거 (규칙 기반 대체)',
     aiJudgeGenre: '참고한 실제 편집 데이터 장르: ', aiJudgeGenreNote: ' (Editorial_Style_Data.xlsx, 253권 통계 중 장르별 집계)',
     llmMissing: 'LLM 미설정이라 키워드 정규식 기반 규칙으로 대체 생성됨 (ANTHROPIC_API_KEY 필요).',
-    layoutMatchTitle: '실제 표지 75장 분석 중 AI가 직접 참고한 구조 (복제 아님, 비율만 참고)',
+    layoutMatchTitle: '이번 생성에서 AI에 참고로 준 실제 표지 (복제 아님, 비율만 참고)',
     contentAnalysisTitle: '책 내용 분석',
     pageGridTitle: '판형 / 여백 / 그리드',
     typoTitle: '타이포그래피 / 배치',
@@ -91,7 +92,7 @@ const STRINGS = {
     aiJudgeReal: 'AI design rationale (real LLM call)', aiJudgeFallback: 'Design rationale (rule-based fallback)',
     aiJudgeGenre: 'Referenced editorial genre: ', aiJudgeGenreNote: ' (Editorial_Style_Data.xlsx, aggregated across 253 books)',
     llmMissing: 'LLM not configured, so keyword-regex rules were used instead (ANTHROPIC_API_KEY required).',
-    layoutMatchTitle: 'Structures the AI referenced from 75 real covers (not copied — only proportions)',
+    layoutMatchTitle: 'Real covers given to the AI as reference for this run (not copied — only proportions)',
     contentAnalysisTitle: 'Content analysis',
     pageGridTitle: 'Format / margins / grid',
     typoTitle: 'Typography / layout',
@@ -172,6 +173,22 @@ export default function App() {
   const [lang, setLang] = useState(getInitialLang)
 
   const t = STRINGS[lang]
+
+  // InDesign(.idml) 내보내기: 화면의 result.params 를 브라우저에서 바로 변환한다.
+  function exportIdml() {
+    try {
+      const { bytes, warnings } = coverToIdml(result.params)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.adobe.indesign-idml-package' }))
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `cover-${result.runId}.idml`
+      document.body.appendChild(a); a.click(); document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      if (warnings.length) alert(`InDesign(.idml)\n\n- ${warnings.join('\n- ')}`)
+    } catch (e) {
+      alert(`InDesign export failed: ${e.message}`)
+    }
+  }
   const PARAM_LABELS = PARAM_LABELS_BY_LANG[lang]
 
   useEffect(() => {
@@ -332,6 +349,10 @@ export default function App() {
             <button disabled={!result} onClick={() => setShowAdvanced((v) => !v)} style={secondaryBtn}>{t.advancedBtn}</button>
             <button disabled={!result} onClick={() => copyFile('cover.tex')} style={secondaryBtn}>{copiedFile === 'cover.tex' ? t.copied : t.copyTex}</button>
             <button disabled={!result} onClick={() => copyFile('cover_style.sty')} style={secondaryBtn}>{copiedFile === 'cover_style.sty' ? t.copied : t.copySty}</button>
+            <button disabled={!result} onClick={exportIdml} style={secondaryBtn}
+              title={lang === 'ko' ? '이 표지를 InDesign 파일(.idml)로 저장합니다. 글꼴은 설치되어 있어야 합니다.' : 'Save this cover as an InDesign file (.idml). Fonts must be installed.'}>
+              ⬇ InDesign(.idml)
+            </button>
             {result && <span style={{ fontSize: 12, fontFamily: T.mono, color: T.muted }}>{result.runId} · {result.outputFolder}</span>}
           </div>
           {result && (

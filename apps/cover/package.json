@@ -8,9 +8,10 @@
     "dev": "vite",
     "dev:all": "node scripts/dev.mjs",
     "build": "vite build",
+    "test:idml": "node tests/coverIdml.test.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node tests/resolveParams.test.mjs && node tests/generate.test.mjs && node tests/sheetRows.test.mjs && node tests/fontRegistry.test.mjs && node tests/roleFontOverrides.test.mjs && node tests/fontFamilyLimit.test.mjs && node tests/fontSelectionSchema.test.mjs && node tests/fontVerifyLogParsing.test.mjs && node tests/customBlockRoleReconciliation.test.mjs && node tests/colorPaletteData.test.mjs && node tests/colorPaletteRegistry.test.mjs && node tests/colorAnalysisResolve.test.mjs && node tests/colorAnalysisSchema.test.mjs && node tests/titleCompletenessAndScriptSplit.test.mjs && node tests/fontValidation.test.mjs && node tests/generationLogFontError.test.mjs && node tests/wrapWidowAvoidance.test.mjs && node tests/glyphBracket.test.mjs && node tests/glyphCoverage.test.mjs && node tests/blockColorHex.test.mjs && node tests/pageAspectRatioCap.test.mjs",
+    "test": "node tests/resolveParams.test.mjs && node tests/generate.test.mjs && node tests/sheetRows.test.mjs && node tests/fontRegistry.test.mjs && node tests/roleFontOverrides.test.mjs && node tests/fontFamilyLimit.test.mjs && node tests/fontSelectionSchema.test.mjs && node tests/fontVerifyLogParsing.test.mjs && node tests/customBlockRoleReconciliation.test.mjs && node tests/colorPaletteData.test.mjs && node tests/colorPaletteRegistry.test.mjs && node tests/colorAnalysisResolve.test.mjs && node tests/colorAnalysisSchema.test.mjs && node tests/titleCompletenessAndScriptSplit.test.mjs && node tests/fontValidation.test.mjs && node tests/generationLogFontError.test.mjs && node tests/wrapWidowAvoidance.test.mjs && node tests/glyphBracket.test.mjs && node tests/glyphCoverage.test.mjs && node tests/blockColorHex.test.mjs && node tests/pageAspectRatioCap.test.mjs && node tests/coverReferences.test.mjs",
     "generate": "node scripts/generate.mjs",
     "server": "node server/index.mjs",
     "setup-sheets": "node scripts/setup-sheets.mjs"
