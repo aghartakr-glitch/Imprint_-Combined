@@ -1,5 +1,6 @@
-﻿import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { T, FS, GLOBAL_CSS } from "./theme.js";
+import { Header, ApiKeyButton, useToast, MobileTabs } from "./chrome.jsx";
 import { pickSuggestions } from "./chatSuggestions.js";
 import { buildKnobHintSuffix, planNaturalEdit } from "./nlKnobAliases.js";
 import { scalePatches, LEVEL_NAMES, detectIntensity } from "./nlIntensity.js";
@@ -2045,7 +2046,7 @@ function PagePreview({ p, bodyText }) {
       ))}
       {/* 쪽번호 */}
       {pos && pos !== "없음" && (
-        <div style={{ position:"absolute", left:pnX, top:pnY, fontSize:10, color:"#6B6B6B", transform:"translateX(-50%)", fontFamily:T.mono, zIndex:3 }}>1</div>
+        <div style={{ position:"absolute", left:pnX, top:pnY, fontSize:11, color:"#6B6B6B", transform:"translateX(-50%)", fontFamily:T.mono, zIndex:3 }}>1</div>
       )}
     </div>
   );
@@ -2158,7 +2159,7 @@ function LogActions({ L, allLogs, setAllLogs, setCurrentLog, includeFullPrompts,
   }
 
   const btnStyle = (accent) => ({
-    padding:"4px 12px", fontSize:12.5, fontWeight:600, cursor:"pointer", borderRadius:10,
+    padding:"4px 12px", fontSize:12, fontWeight:600, cursor:"pointer", borderRadius:10,
     border: accent ? "1px solid #E3E3DF" : "1px solid #D4D4D0",
     background: accent ? "#F7F7F5" : "#F7F7F5",
     color: accent ? "#6B6B6B" : "#111111",
@@ -2189,7 +2190,7 @@ function LogActions({ L, allLogs, setAllLogs, setCurrentLog, includeFullPrompts,
               _LOG_STORE.logs = []; setAllLogs([]); setCurrentLog(null);
             }
           }}
-          style={{ padding:"4px 12px", fontSize:12.5, fontWeight:400, cursor:"pointer",
+          style={{ padding:"4px 12px", fontSize:12, fontWeight:400, cursor:"pointer",
             border:"1px solid #F7F7F5", borderRadius:10, background:"transparent", color:"#D4D4D0" }}>
           Clear all
         </button>
@@ -2204,11 +2205,11 @@ function LogActions({ L, allLogs, setAllLogs, setCurrentLog, includeFullPrompts,
       {showJson && (
         <div style={{ marginTop:8, position:"relative" }}>
           <textarea readOnly value={logStr} rows={14}
-            style={{ width:"100%", fontFamily:"var(--font-mono)", fontSize:10.5, lineHeight:1.6,
+            style={{ width:"100%", fontFamily:"var(--font-mono)", fontSize:11, lineHeight:1.6,
               border:"1px solid #E3E3DF", borderRadius:10, padding:"8px 12px",
               background:"#1a1a18", color:"#D4D4D0", resize:"vertical", boxSizing:"border-box" }}
             onClick={e => e.target.select()} />
-          <div style={{ position:"absolute", top:6, right:8, fontSize:10, color:"#6B6B6B" }}>클릭→전체선택</div>
+          <div style={{ position:"absolute", top:6, right:8, fontSize:11, color:"#6B6B6B" }}>클릭→전체선택</div>
         </div>
       )}
 
@@ -2219,11 +2220,11 @@ function LogActions({ L, allLogs, setAllLogs, setCurrentLog, includeFullPrompts,
             {allLogs.length}건 · 세션 종료 시 초기화됨
           </div>
           <textarea readOnly value={allStr} rows={18}
-            style={{ width:"100%", fontFamily:"var(--font-mono)", fontSize:10.5, lineHeight:1.6,
+            style={{ width:"100%", fontFamily:"var(--font-mono)", fontSize:11, lineHeight:1.6,
               border:"1px solid #E3E3DF", borderRadius:10, padding:"8px 12px",
               background:"#1a1a18", color:"#D4D4D0", resize:"vertical", boxSizing:"border-box" }}
             onClick={e => e.target.select()} />
-          <div style={{ position:"absolute", top:6, right:8, fontSize:10, color:"#6B6B6B" }}>클릭→전체선택</div>
+          <div style={{ position:"absolute", top:6, right:8, fontSize:11, color:"#6B6B6B" }}>클릭→전체선택</div>
         </div>
       )}
     </div>
@@ -8291,8 +8292,11 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
   const [showLogs, setShowLogs] = useState(false);
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('imprint_api_key') || '');
   const [showApiInput, setShowApiInput] = useState(false);
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState('ko');
   const L = (ko, en) => lang === 'ko' ? ko : en;
+  const { show: showToast, node: toastNode } = useToast();
+  const [mPane, setMPane] = useState('input');
+  useEffect(() => { if (isDone) { showToast(L('스타일 생성 완료', 'Style generated')); setMPane('preview'); } }, [isDone]);
 
   function saveApiKey(key) {
     setApiKey(key);
@@ -8330,74 +8334,16 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
   const [focusedField, setFocusedField] = useState(null);
 
   return (
-    <div style={{ height:"100vh", position:"relative",
+    <div className="imp-root" style={{ height:"100vh", position:"relative",
       background:T.bg,
       fontFamily:T.sans, color:T.ink, display:"flex", flexDirection:"column", overflow:"hidden" }}>
       <style>{GLOBAL_CSS}</style>
 
-      {/* ══ 헤더 ══════════════════════════════════════════════════════ */}
-      <header className="rv" style={{ position:"relative", height:60, display:"flex", alignItems:"center", gap:16, padding:"0 24px", color:T.ink,
-        background:"transparent", flexShrink:0, zIndex:100 }}>
-        <a href={LANDING_URL} title={L("첫 화면으로","Back to start")} style={{ display:"flex", alignItems:"center", gap:16, color:"inherit", textDecoration:"none" }}>
-          <span style={{ width:30, height:30, borderRadius:9, background:T.ink, color:"#fff", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:15, fontWeight:700 }}>I</span>
-          <span style={{ fontSize:22, fontWeight:700, letterSpacing:"-0.04em", lineHeight:1 }}>Imprint</span>
-        </a>
-        <span style={{ fontSize:11, color:T.muted, letterSpacing:"0.02em" }}>v{IMPRINT_VERSION}</span>
-        <a href={`${LANDING_URL}#select`} style={{ height:28, padding:"0 12px", display:"inline-flex", alignItems:"center", fontSize:11, fontWeight:500, color:T.muted, border:`1px solid ${T.border}`, borderRadius:999, background:T.surface, textDecoration:"none" }}>← {L("버전 선택","Versions")}</a>
-        <div style={{ position:"absolute", left:"50%", top:"50%", transform:"translate(-50%,-50%)", display:"flex", gap:2, padding:4, borderRadius:999, background:T.ink }}>
-          {[L("입력","Input"), L("분석","Analyze"), L("출력","Export")].map((label, i) => {
-            const cur = isDone ? 2 : isRunning ? 1 : 0;
-            return <span key={i} style={{ padding:"7px 20px", borderRadius:999, fontSize:12, fontWeight:500,
-              background: i === cur ? "#fff" : "transparent", color: i === cur ? T.ink : "#A3A39E", transition:"background .3s, color .3s" }}>{label}</span>;
-          })}
-        </div>
-        <div style={{ flex:1 }} />
-
-        {/* 언어 토글 */}
-        <div style={{ display:"flex", padding:3, gap:2, border:`1px solid ${T.border}`, background:T.surface, borderRadius:999, overflow:"hidden" }}>
-          {['en','ko'].map(code => (
-            <button key={code} onClick={() => setLang(code)}
-              style={{ height:24, padding:"0 12px", fontSize:11, fontWeight:500, border:"none",
-                background: lang === code ? T.ink : "transparent",
-                color: lang === code ? "#fff" : T.muted, cursor:"pointer", borderRadius:999 }}>
-              {code === 'ko' ? 'KOR' : 'ENG'}
-            </button>
-          ))}
-        </div>
-
-        {/* API 키 */}
-        <div style={{ position:"relative" }}>
-          {showApiInput ? (
-            <div style={{ display:"flex", gap:8, alignItems:"center" }}>
-              <input type="password" placeholder="sk-ant-api03-..."
-                defaultValue={apiKey} autoFocus
-                onKeyDown={e => {
-                  if (e.key === 'Enter') saveApiKey(e.target.value.trim());
-                  if (e.key === 'Escape') setShowApiInput(false);
-                }}
-                style={{ width:200, padding:"4px 12px", fontSize:12, fontFamily:T.mono,
-                  border:`1px solid ${T.ink}`, borderRadius:10, background:T.surface, color:T.ink }}
-              />
-              <button onClick={e => saveApiKey(e.target.closest('div').querySelector('input').value.trim())}
-                style={{ padding:"4px 12px", fontSize:12, fontWeight:600, border:"none",
-                  borderRadius:10, background:T.ink, color:"#fff", cursor:"pointer" }}>저장</button>
-              <button onClick={() => setShowApiInput(false)} aria-label="API 키 입력 취소"
-                style={{ padding:"4px 8px", fontSize:12, border:`1px solid ${T.border}`,
-                  borderRadius:10, background:"transparent", cursor:"pointer", color:T.muted }}>✕</button>
-            </div>
-          ) : (
-            <button className="glass-btn" onClick={() => setShowApiInput(true)}
-              style={{ height:36, padding:"0 16px", fontSize:12, fontWeight:500,
-                border:`1px solid ${T.border}`, borderRadius:999,
-                background:T.surface, color:T.ink,
-                cursor:"pointer", display:"flex", alignItems:"center", gap:8 }}>
-              <span style={{ width:7, height:7, borderRadius:"50%",
-                background: apiKey ? T.lime : "#C9C9C4", display:"inline-block" }} />
-              {apiKey ? L("API 연결됨", "API Connected") : L("API 키 입력", "Enter API Key")}
-            </button>
-          )}
-        </div>
-      </header>
+      {/* ══ 헤더 (공용 Header: 로고 · 버전 · 단계 · 언어 · API 키) ══════ */}
+      <Header version={IMPRINT_VERSION} sub={L("(텍스트 스타일)","(Text Style)")} lang={lang} setLang={setLang} dirty={isDone || isRunning}
+        steps={[L("입력","Input"), L("분석","Analyze"), L("출력","Export")]} current={isDone ? 2 : isRunning ? 1 : 0}>
+        <ApiKeyButton apiKey={apiKey} L={L} onSave={saveApiKey} />
+      </Header>
 
       {isDone && (<div className="rv" style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", gap:24, padding:"14px 32px 22px", flexShrink:0, color:T.ink }}>
         <div style={{ minWidth:0 }}>
@@ -8419,14 +8365,17 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
       </div>)}
 
       {/* ══ 3칼럼 본문 ════════════════════════════════════════════════ */}
-      <div style={{ flex:1, display:"grid", gridTemplateColumns: leftOpen ? "clamp(260px,25vw,380px) 1fr clamp(220px,22vw,320px)" : "44px 1fr clamp(220px,22vw,320px)",
+      {isRunning && <div className="imp-progress" />}
+      {toastNode}
+      <MobileTabs tabs={[["input", L("입력","Input")], ["preview", L("미리보기","Preview")], ["style", L("스타일","Style")]]} value={mPane} onChange={setMPane} />
+      <div data-mpane={mPane} className={"imp-body " + (leftOpen ? "imp-cols-3" : "imp-cols-rail")} style={{ flex:1, display:"grid", 
         gap:16, padding:"4px 16px 16px", background:"transparent", overflow:"hidden", minHeight:0, minWidth:0 }}>
 
         {/* ── 좌: 접힌 상태의 얇은 막대 — 눌러서 다시 펼친다 ───────────── */}
         {!leftOpen && (
-          <div style={{ borderRadius:16, border:"none", background:T.surface, boxShadow:"0 0 0 1px rgba(0,0,0,.05)",
+          <div className="imp-rail" style={{ borderRadius:16, border:"none", background:T.surface, boxShadow:"0 0 0 1px rgba(0,0,0,.05)",
             display:"flex", flexDirection:"column", alignItems:"center", gap:10, padding:"12px 0" }}>
-            <button onClick={toggleLeft} title={L("입력 패널 펼치기","Open input panel")}
+            <button onClick={toggleLeft} aria-label={L("입력 패널 펼치기","Open input panel")} title={L("입력 패널 펼치기","Open input panel")}
               style={{ border:"none", background:"transparent", cursor:"pointer", color:T.ink, display:"flex", flexDirection:"column", alignItems:"center", gap:10 }}>
               <span style={{ display:"flex" }}><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 3l4 4-4 4"/></svg></span>
             </button>
@@ -8442,7 +8391,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
           </div>
         )}
         {/* ── 좌: 텍스트 입력 ──────────────────────────────────────── */}
-        <div style={{ display: leftOpen ? "flex" : "none", borderRadius:16, boxShadow:"0 0 0 1px rgba(0,0,0,.05)",
+        <div data-pane="input" style={{ display: leftOpen ? "flex" : "none", borderRadius:16, boxShadow:"0 0 0 1px rgba(0,0,0,.05)",
           border:"none",
           flexDirection:"column", background:T.surface,  overflow:"hidden" }}>
 
@@ -8458,7 +8407,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                 {label}
               </button>
             ))}
-            <button onClick={toggleLeft} title={L("입력 패널 접기","Collapse input panel")}
+            <button onClick={toggleLeft} aria-label={L("입력 패널 접기","Collapse input panel")} title={L("입력 패널 접기","Collapse input panel")}
               style={{ marginLeft:"auto", alignSelf:"center", width:28, height:28, display:"flex", alignItems:"center", justifyContent:"center", padding:0, borderRadius:8, cursor:"pointer",
                 border:`1px solid ${T.border}`, background:"transparent", color:T.muted }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 3L4.5 7l4 4"/></svg>
@@ -8514,7 +8463,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                   {/* 수직 면주 선택 시: 상단/하단 위치 sub-option */}
                   {(styleConfig.rhPos === '외측-수직' || styleConfig.rhPos === '내측-수직') && (
                     <div style={{ display:"flex", gap:4, marginBottom:8 }}>
-                      <span style={{ fontSize:10, color:T.muted, paddingTop:4, marginRight:2 }}>{L("세로 위치","Vertical position")}</span>
+                      <span style={{ fontSize:11, color:T.muted, paddingTop:4, marginRight:2 }}>{L("세로 위치","Vertical position")}</span>
                       {[['auto',L('자동','Auto')],['top',L('상단','Top')],['center',L('중앙','Center')],['bottom',L('하단','Bottom')]].map(([val, lbl]) => {
                         const active = (styleConfig.rhVertPos || 'auto') === val;
                         return (
@@ -8602,7 +8551,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                             <span style={{ fontWeight:600 }}>{DB[lockedStyleId]?.t?.slice(0,30)}</span>
                             <span style={{ color:T.muted }}> 고정됨</span>
                             <button onClick={() => { setLockedStyleId(null); setSelectionMode('auto'); }}
-                              style={{ marginLeft:8, fontSize:10, color:T.muted, background:"none",
+                              style={{ marginLeft:8, fontSize:11, color:T.muted, background:"none",
                                 border:"none", cursor:"pointer", textDecoration:"underline" }}>
                               해제
                             </button>
@@ -8870,7 +8819,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                                     style={ni} />
                                 </div>
                                 {(fields.각주단 || 1) >= 2 && (
-                                  <span style={{ fontSize:10, color:T.muted, paddingBottom:4 }}>※ Overleaf에서 bigfoot 패키지 설치 필요</span>
+                                  <span style={{ fontSize:11, color:T.muted, paddingBottom:4 }}>※ Overleaf에서 bigfoot 패키지 설치 필요</span>
                                 )}
                               </div>
                             </div>
@@ -9044,7 +8993,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                       {feedbackCorrections.length > 0 && (
                         <div style={{ marginTop:8, padding:'8px 10px', background:T.bg,
                           borderRadius:10, border:`1px solid ${T.border}` }}>
-                          <div style={{ fontSize:10, fontWeight:600, color:T.muted, marginBottom:8 }}>
+                          <div style={{ fontSize:11, fontWeight:600, color:T.muted, marginBottom:8 }}>
                             {L("추가된 항목","Added items")} ({feedbackCorrections.length})
                           </div>
                           {feedbackCorrections.map((c, i) => (
@@ -9063,7 +9012,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                                 </span>
                               </div>
                               <button onClick={() => setFeedbackCorrections(feedbackCorrections.filter((_, j) => i !== j))}
-                                style={{ padding:'2px 8px', fontSize:10, border:`1px solid ${T.border}`,
+                                style={{ padding:'2px 8px', fontSize:11, border:`1px solid ${T.border}`,
                                   background:T.surface, color:T.muted, borderRadius:10, cursor:'pointer' }}>
                                 {L("삭제","Remove")}
                               </button>
@@ -9093,7 +9042,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                                 border:`1px solid ${active ? T.ink : T.border}`,
                                 background: active ? T.accent : T.bg,
                                 color: active ? '#fff' : T.muted,
-                                cursor:'pointer', fontSize:10, lineHeight:1.4,
+                                cursor:'pointer', fontSize:11, lineHeight:1.4,
                                 whiteSpace:'pre-line', textAlign:'center' }}>
                               <div style={{ fontSize:16, fontWeight:700,
                                 color: active ? '#fff' : T.ink, marginBottom:4 }}>{n}</div>
@@ -9136,7 +9085,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                         {experimentAnalysis.matchFormula && (
                           <div style={{ background:T.surface, border:`1px solid ${T.border}`,
                             borderRadius:10, padding:'8px 10px' }}>
-                            <div style={{ fontSize:10, fontWeight:600, color:T.muted,
+                            <div style={{ fontSize:11, fontWeight:600, color:T.muted,
                               letterSpacing:1, marginBottom:4 }}>계산식</div>
                             <pre style={{ margin:0, whiteSpace:'pre-wrap', fontFamily:T.mono,
                               fontSize:12, lineHeight:1.6, color:T.ink }}>
@@ -9170,7 +9119,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                         {/* 차이점 */}
                         {experimentAnalysis.difference && (
                           <div>
-                            <div style={{ fontSize:10, fontWeight:600, color:T.muted,
+                            <div style={{ fontSize:11, fontWeight:600, color:T.muted,
                               letterSpacing:1, marginBottom:4 }}>차이점</div>
                             <div style={{ lineHeight:1.6, color:T.ink }}>
                               {experimentAnalysis.difference}
@@ -9181,7 +9130,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                         {experimentAnalysis.nextRule && (
                           <div style={{ padding:'8px 10px', background:'#F7F7F5',
                             border:'1px solid #E3E3DF', borderRadius:10 }}>
-                            <div style={{ fontSize:10, fontWeight:600, color:'#111111',
+                            <div style={{ fontSize:11, fontWeight:600, color:'#111111',
                               letterSpacing:1, marginBottom:4 }}>다음 생성 반영 규칙</div>
                             <div style={{ lineHeight:1.6, color:T.ink }}>
                               {experimentAnalysis.nextRule}
@@ -9258,7 +9207,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                     <div style={{ display:'flex', gap:8 }}>
                       <button onClick={() => {
                         downloadToBookFolder(JSON.stringify(sr, null, 2), 'application/json', fields.제목, currentRunId, 'system_rules.json');
-                      }} style={{ padding:'3px 8px', fontSize:10, border:`1px solid ${T.border}`,
+                      }} style={{ padding:'3px 8px', fontSize:11, border:`1px solid ${T.border}`,
                         borderRadius:10, background:T.surface, color:T.muted, cursor:'pointer' }}>
                         JSON 저장
                       </button>
@@ -9267,7 +9216,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                           saveSystemRules(_defaultSystemRules());
                           window.location.reload();
                         }
-                      }} style={{ padding:'3px 8px', fontSize:10, border:'1px solid #E3E3DF',
+                      }} style={{ padding:'3px 8px', fontSize:11, border:'1px solid #E3E3DF',
                         borderRadius:10, background:'#F7F7F5', color:'#C0392B', cursor:'pointer' }}>
                         초기화
                       </button>
@@ -9325,7 +9274,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
               </div>
             )}
             <button onClick={run} disabled={isRunning || !matchText || !apiKey}
-              className="cta" style={{ width:"100%", height:44, padding:"0 16px", fontSize:14, fontWeight:500,
+              className="cta" style={{ width:"100%", height:40, padding:"0 16px", fontSize:14, fontWeight:500,
                 border:"none", borderRadius:10,
                 background: (isRunning || !matchText || !apiKey) ? T.tagBg : T.deep,
                 color: (isRunning || !matchText || !apiKey) ? T.muted : "#fff",
@@ -9349,7 +9298,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
         </div>
 
         {/* ── 중앙: 결과 패널 ─────────────────────────────────────── */}
-        <div className="rv" style={{ display:"flex", flexDirection:"column", overflow:"hidden", animationDelay:".16s",
+        <div data-pane="preview" className="rv" style={{ display:"flex", flexDirection:"column", overflow:"hidden", animationDelay:".16s",
           background: T.surface,
           border:"none",
           borderRadius:16, boxShadow:"0 0 0 1px rgba(0,0,0,.05)" }}>
@@ -9600,12 +9549,12 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
               : { bg:'#6B6B6B', text:'#fff' };
             return (
               <div style={{ marginBottom:16 }}>
-                <div style={{ fontSize:10, fontWeight:700, color:T.muted,
+                <div style={{ fontSize:11, fontWeight:700, color:T.muted,
                   textTransform:"uppercase", letterSpacing:"0.09em", marginBottom:8 }}>
                   {L("선택 모드","Selection Mode")}
                 </div>
                 <span style={{ display:"inline-block", padding:"4px 8px", borderRadius:10,
-                  fontSize:10, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.03em",
+                  fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.03em",
                   background: modeColor.bg, color: modeColor.text }}>
                   {modeLabel}
                 </span>
@@ -9761,11 +9710,11 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                                 <span style={{ fontSize:12, fontWeight:700, color:T.ink }}>
                                   Revision {ri}
                                 </span>
-                                <span style={{ fontSize:10, color:T.muted, marginLeft:8 }}>
+                                <span style={{ fontSize:11, color:T.muted, marginLeft:8 }}>
                                   {rev.type === 'initial_generation' ? '초기 생성' : '사용자 수정'}
                                 </span>
                               </div>
-                              <span style={{ fontSize:10, color:T.muted }}>
+                              <span style={{ fontSize:11, color:T.muted }}>
                                 {rev.timestamp ? new Date(rev.timestamp).toLocaleTimeString('ko-KR') : ''}
                               </span>
                             </div>
@@ -9803,7 +9752,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                                 ))}
                                 <div style={{ marginTop:8 }}>
                                   <span style={{
-                                    fontSize:10, padding:"4px 8px", borderRadius:10,
+                                    fontSize:11, padding:"4px 8px", borderRadius:10,
                                     background: rev.userDecision === 'accepted' ? T.tagBg : '#F7F7F5',
                                     color: rev.userDecision === 'accepted' ? T.ink : T.muted,
                                   }}>
@@ -10069,7 +10018,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                           <div style={{ fontWeight:600, color:T.ink, marginBottom:8 }}>Export 검증</div>
                           {groups.map(g => (
                             <div key={g.label} style={{ marginBottom:8 }}>
-                              <div style={{ fontSize:10, fontWeight:700, color:T.muted,
+                              <div style={{ fontSize:11, fontWeight:700, color:T.muted,
                                 textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:4 }}>
                                 {g.label}
                               </div>
@@ -10105,7 +10054,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
         </div>
 
         {/* ── 우: 채팅 (스타일 조정) ──────────────────────────────── */}
-        <div className="rv" style={{ borderRadius:16, boxShadow:"none", animationDelay:".24s",
+        <div data-pane="style" className="rv" style={{ borderRadius:16, boxShadow:"none", animationDelay:".24s",
           border:"none",
           display:"flex", flexDirection:"column", background:T.surface, overflow:"hidden", color:T.ink }}>
 
@@ -10149,7 +10098,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
               }}>
                 {msg.role === 'user' && msg.intent && msg.intent !== 'ambiguous' && (
                   <div style={{
-                    display:'inline-block', fontSize:10, fontWeight:700,
+                    display:'inline-block', fontSize:11, fontWeight:700,
                     padding:'1px 5px', borderRadius:10, marginBottom:4,
                     background: msg.intent === 'question' ? '#111111' : T.ink,
                     color: '#fff', letterSpacing:'0.05em',
@@ -10170,7 +10119,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                         {/* 인텐트 레이블 (assistant 응답 상단) */}
                         {msg.intent && !msg.isStructural && !msg.isError && (
                           <div style={{
-                            display:'inline-block', fontSize:10, fontWeight:700,
+                            display:'inline-block', fontSize:11, fontWeight:700,
                             padding:'1px 5px', borderRadius:10, marginBottom:8,
                             background: msg.intent === 'question'
                               ? T.border
@@ -10266,7 +10215,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                   color:T.ink, lineHeight:1.6, resize:"none" }}
               />
               <button onClick={refine} disabled={!isDone || loading || refineLoading || !refineInput.trim()}
-                style={{ height:44, padding:"0 18px", fontSize:14, fontWeight:500,
+                style={{ height:40, padding:"0 18px", fontSize:14, fontWeight:500,
                   border:"none", borderRadius:10,
                   background: (!isDone || loading || refineLoading || !refineInput.trim()) ? T.border : T.ink,
                   color: (!isDone || loading || refineLoading || !refineInput.trim()) ? T.muted : "#fff",

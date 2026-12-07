@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { T, GLOBAL_CSS } from './theme.js'
 import { coverToIdml } from './export/idml/coverToFrameDoc.js'
-import { Header, StatusPill, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary, btnSecondary } from './chrome.jsx'
+import { Header, StatusPill, ConnectionPill, useToast, EmptyState, MobileTabs, bodyGrid, panel, panelHead, panelBody, labelStyle, fieldStyle, focusInk, btnPrimary, btnSecondary } from './chrome.jsx'
 
 const COVER_VERSION = '0.6.0'
 
@@ -23,7 +23,7 @@ const LANG_STORAGE_KEY = 'imprint-lang-v2' // 기본 영문 (v2부터)
 
 const STRINGS = {
   ko: {
-    appName: 'Imprint', appSub: '(Cover)',
+    appName: 'Imprint', appSub: '(표지 생성기)',
     headerDesc: '책 정보 + 의도 → AI 판단 → .sty/.tex',
     groupRequired: '필수 정보', groupContent: '책 내용', groupIntent: '의도',
     fieldTitle: '제목', fieldSubtitle: '부제', fieldAuthor: '저자',
@@ -61,11 +61,11 @@ const STRINGS = {
     aiFallbackReason: '원인: ',
     feedbackPlaceholder: '예: 더 조용하게, 정보 위계를 더 분명하게',
     applyEditBtn: '수정 생성',
-    serverOff: 'server off',
+    serverOn: 'API 연결됨', serverOff: 'API 꺼짐', serverChecking: 'API 확인 중', previewTitle: '미리보기', resultPanelTitle: '결과',
     stepInput: '입력', stepAnalyze: '분석', stepExport: '출력',
   },
   en: {
-    appName: 'Imprint', appSub: '(Cover)',
+    appName: 'Imprint', appSub: '(Cover Generator)',
     headerDesc: 'Book info + intent → AI judgment → .sty/.tex',
     groupRequired: 'Required', groupContent: 'Book content', groupIntent: 'Intent',
     fieldTitle: 'Title', fieldSubtitle: 'Subtitle', fieldAuthor: 'Author',
@@ -103,7 +103,7 @@ const STRINGS = {
     aiFallbackReason: 'Reason: ',
     feedbackPlaceholder: 'e.g. quieter, sharper information hierarchy',
     applyEditBtn: 'Generate edit',
-    serverOff: 'server off',
+    serverOn: 'API connected', serverOff: 'API off', serverChecking: 'Checking API…', previewTitle: 'Preview', resultPanelTitle: 'Result',
     stepInput: 'Input', stepAnalyze: 'Analyze', stepExport: 'Export',
   },
 }
@@ -150,12 +150,14 @@ function getInitialLang() {
     const saved = localStorage.getItem(LANG_STORAGE_KEY)
     if (saved === 'ko' || saved === 'en') return saved
   } catch { /* localStorage 접근 불가(사생활 모드 등) — 기본값으로 폴백 */ }
-  return 'en'
+  return 'ko'
 }
 
 export default function App() {
   const [info, setInfo] = useState(EMPTY_INFO)
-  const [status, setStatus] = useState(null)
+  const [status, setStatus] = useState(undefined) // undefined: 확인 중, null: 연결 안 됨
+  const { show: showToast, node: toastNode } = useToast()
+  const [mPane, setMPane] = useState('input')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -221,6 +223,8 @@ export default function App() {
       const data = await r.json()
       if (!data.ok) throw new Error(data.reason || data.error || '생성 실패')
       setResult(data)
+      showToast(lang === 'ko' ? '표지 초안을 만들었습니다' : 'Cover draft generated')
+      setMPane('preview')
       setActiveFile('cover_style.sty')
       setShowAdvanced(false)
       compileCover(data.runId)
@@ -257,6 +261,7 @@ export default function App() {
     if (!result?.files?.[name]) return
     await navigator.clipboard.writeText(result.files[name])
     setCopiedFile(name)
+    showToast(lang === 'ko' ? '클립보드에 복사했습니다' : 'Copied to clipboard')
     setTimeout(() => setCopiedFile(''), 1500)
   }
 
@@ -296,34 +301,41 @@ export default function App() {
   }
 
   return (
-    <div style={{ height: '100vh', background: T.bg, fontFamily: T.sans, color: T.ink, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="imp-root" style={{ height: '100vh', background: T.bg, fontFamily: T.sans, color: T.ink, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <style>{GLOBAL_CSS}</style>
-      <Header version={COVER_VERSION} sub={t.appSub} lang={lang} setLang={setLang}
+      <Header version={COVER_VERSION} sub={t.appSub} lang={lang} setLang={setLang} dirty={!!result}
         steps={[t.stepInput, t.stepAnalyze, t.stepExport]} current={result ? 2 : busy ? 1 : 0}>
         <StatusBadge status={status} t={t} />
       </Header>
+      {busy && <div className="imp-progress" />}
+      {toastNode}
 
-      <div style={bodyGrid('clamp(330px,30vw,460px) 1fr clamp(300px,26vw,390px)')}>
-        <aside style={{ ...panel, overflowY: 'auto', padding: 20 }}>
-          <SectionTitle title={t.sidebarTitle} sub={t.sidebarSub} />
+      <MobileTabs tabs={[['input', t.sidebarTitle], ['preview', t.previewTitle], ['result', t.resultPanelTitle]]} value={mPane} onChange={setMPane} />
+      <div data-mpane={mPane} className="imp-body imp-cols-3" style={bodyGrid()}>
+        <aside data-pane="input" style={{ ...panel }}>
+          <div style={panelHead}>{t.sidebarTitle}</div>
+          <div className="imp-scroll" style={panelBody}>
+          <p style={{ margin: '0 0 4px', fontSize: 12, color: T.muted, lineHeight: 1.5 }}>{t.sidebarSub}</p>
           {FIELD_KEYS.map(([groupKey, fields]) => (
             <div key={groupKey} style={{ marginBottom: 20 }}>
               <div style={groupTitle}>{t[groupKey]}</div>
-              {fields.map(([k, labelKey, rows]) => <TextField key={k} k={k} label={t[labelKey]} rows={rows} value={info[k]} onChange={setField(k)} />)}
+              {fields.map(([k, labelKey, rows]) => <TextField key={k} k={k} n={FIELD_NO[k]} label={t[labelKey]} rows={rows} value={info[k]} onChange={setField(k)} />)}
             </div>
           ))}
-          <button onClick={() => generate()} disabled={busy} style={primaryBtn}>{busy ? t.generating : t.generateBtn}</button>
+          <button onClick={() => generate()} disabled={busy} className={busy ? 'imp-busy' : undefined} style={primaryBtn}>{busy && <span className="imp-spin" />}{busy ? t.generating : t.generateBtn}</button>
           {error && <p style={{ fontSize: 12, color: '#B00020', lineHeight: 1.5 }}>{error}</p>}
+          </div>
         </aside>
 
-        <main style={{ ...panel }}>
+        <main data-pane="preview" style={{ ...panel }}>
+          <div style={panelHead}>{t.previewTitle}</div>
           {result?.aiDesignError && (
             <div style={{ padding: '10px 16px', background: '#FFF3E0', borderBottom: '1px solid #FFB74D', fontSize: 12, color: '#7A4A00', lineHeight: 1.6 }}>
               {t.aiFallbackWarning}
               <br />{t.aiFallbackReason}<code style={{ fontFamily: T.mono }}>{result.aiDesignError}</code>
             </div>
           )}
-          <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div className="imp-scroll" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
             {result && (
               <div style={{ padding: '10px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -335,7 +347,7 @@ export default function App() {
                 {previewMode === 'html' && <button onClick={() => setShowGrid((v) => !v)} style={secondaryBtn}>{showGrid ? t.gridHide : t.gridShow}</button>}
               </div>
             )}
-            <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28, overflow: 'auto' }}>
+            <div key={result?.runId || 'empty'} className="imp-enter" style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28, overflow: 'auto' }}>
               {!result ? <WaitingState t={t} />
                 : previewMode === 'pdf' && pdfUrl ? (
                   <iframe title="cover-pdf-preview" src={pdfUrl} style={{ width: '100%', height: '100%', border: `1px solid ${T.border}`, background: '#fff' }} />
@@ -345,7 +357,7 @@ export default function App() {
             </div>
           </div>
           <div style={{ borderTop: `1px solid ${T.border}`, background: T.surface, padding: '12px 20px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button onClick={() => generate()} disabled={busy} style={primaryBtn}>{result ? t.regenerate : t.generateBtn}</button>
+            <button onClick={() => generate()} disabled={busy} className={busy ? 'imp-busy' : undefined} style={primaryBtn}>{busy && <span className="imp-spin" />}{result ? t.regenerate : t.generateBtn}</button>
             <button disabled={!result} onClick={() => setShowAdvanced((v) => !v)} style={secondaryBtn}>{t.advancedBtn}</button>
             <button disabled={!result} onClick={() => copyFile('cover.tex')} style={secondaryBtn}>{copiedFile === 'cover.tex' ? t.copied : t.copyTex}</button>
             <button disabled={!result} onClick={() => copyFile('cover_style.sty')} style={secondaryBtn}>{copiedFile === 'cover_style.sty' ? t.copied : t.copySty}</button>
@@ -363,8 +375,11 @@ export default function App() {
           )}
         </main>
 
-        <aside style={{ ...panel, overflowY: 'auto', padding: 20 }}>
+        <aside data-pane="result" style={{ ...panel }}>
+          <div style={panelHead}>{t.resultPanelTitle}</div>
+          <div className="imp-scroll" style={panelBody}>
           {!result ? <RightWaiting t={t} /> : <ResultPanel result={result} activeFile={activeFile} setActiveFile={setActiveFile} t={t} PARAM_LABELS={PARAM_LABELS} />}
+          </div>
         </aside>
       </div>
 
@@ -381,34 +396,32 @@ export default function App() {
 }
 
 function StatusBadge({ status, t }) {
-  const text = !status
-    ? t.serverOff
-    : `ref ${status.referenceKnowledge?.analyzed_files ?? 0} · LLM ${status.llm ? 'on' : 'off'} · TeX ${status.tex ? 'on' : 'off'}`
-  return <StatusPill>{text}</StatusPill>
+  if (status === undefined) return <ConnectionPill on={false} label={t.serverChecking} />
+  // 진단 정보(참고 자료 수, LLM·TeX 상태)는 화면에 두지 않고 마우스 오버 툴팁으로만 제공
+  const diag = status ? `ref ${status.referenceKnowledge?.analyzed_files ?? 0} · LLM ${status.llm ? 'on' : 'off'} · TeX ${status.tex ? 'on' : 'off'}` : ''
+  return <ConnectionPill on={!!status} label={status ? t.serverOn : t.serverOff} title={diag} />
 }
 
 function SectionTitle({ title, sub }) {
   return <div style={{ marginBottom: 16 }}><div style={{ fontSize: 13, fontWeight: 700 }}>{title}</div><div style={{ fontSize: 12, color: T.muted, lineHeight: 1.5, marginTop: 4 }}>{sub}</div></div>
 }
 
-const groupTitle = { fontSize: 11, fontWeight: 500, letterSpacing: '0.02em', color: T.muted, borderBottom: `1px solid ${T.border}`, paddingBottom: 6, marginBottom: 12 }
+const groupTitle = { fontSize: 12, fontWeight: 600, color: T.ink, borderBottom: `1px solid ${T.border}`, paddingBottom: 6, marginBottom: 12 }
 const inputStyle = { ...fieldStyle, padding: '8px 12px' }
 const primaryBtn = btnPrimary
 const secondaryBtn = btnSecondary
-function TextField({ k, label, rows, value, onChange }) {
-  return <div style={{ marginBottom: 12 }}><label style={labelStyle}>{label}</label>{rows ? <textarea rows={rows} value={value || ''} onChange={onChange} style={{ ...inputStyle, resize: 'vertical' }} {...focusInk} /> : <input value={value || ''} onChange={onChange} style={inputStyle} {...focusInk} />}</div>
+const FIELD_NO = Object.fromEntries(FIELD_KEYS.flatMap(([, fs]) => fs).map(([k], i) => [k, i + 1]))
+function TextField({ k, n, label, rows, value, onChange }) {
+  return <div style={{ marginBottom: 12 }}><label style={labelStyle}>{n && <span style={{ color: T.ink }}>{String(n).padStart(2, '0')}</span>}{label}</label>{rows ? <textarea rows={rows} value={value || ''} onChange={onChange} style={{ ...inputStyle, resize: 'none' }} {...focusInk} /> : <input value={value || ''} onChange={onChange} style={inputStyle} {...focusInk} />}</div>
 }
 
 function WaitingState({ t }) {
-  return <div style={{ maxWidth: 420, textAlign: 'center', color: T.muted, lineHeight: 1.7 }}>
-    <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, marginBottom: 8 }}>{t.waitingMain}</div>
-    <div style={{ fontSize: 12 }}>{t.waitingSub}</div>
-  </div>
+  return <EmptyState title={t.waitingMain} body={t.waitingSub} />
 }
 
 function RightWaiting({ t }) {
   return <div style={{ color: T.muted, fontSize: 12, lineHeight: 1.7 }}>
-    <SectionTitle title={t.rightWaitingTitle} sub={t.rightWaitingSub} />
+    <p style={{ margin: '0 0 8px', fontSize: 12, lineHeight: 1.6 }}>{t.rightWaitingSub}</p>
     <div>{t.waiting}</div>
   </div>
 }
@@ -460,8 +473,8 @@ function ResultPanel({ result, activeFile, setActiveFile, t, PARAM_LABELS }) {
       <JsonMini obj={result.referenceMatches} />
     </InfoGroup>
     <InfoGroup title={t.codeOutputTitle}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>{files.map((f) => <button key={f} onClick={() => setActiveFile(f)} style={{ ...secondaryBtn, padding: '5px 7px', fontSize: 10, fontFamily: T.mono, background: activeFile === f ? T.code : T.surface }}>{f}</button>)}</div>
-      <pre style={{ maxHeight: 260, overflow: 'auto', background: '#FAFAFA', border: `1px solid ${T.border}`, borderRadius: 8, padding: 10, fontSize: 10, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{result.files?.[activeFile] || ''}</pre>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>{files.map((f) => <button key={f} onClick={() => setActiveFile(f)} style={{ ...secondaryBtn, padding: '5px 7px', fontSize: 11, fontFamily: T.mono, background: activeFile === f ? T.code : T.surface }}>{f}</button>)}</div>
+      <pre style={{ maxHeight: 260, overflow: 'auto', background: '#FAFAFA', border: `1px solid ${T.border}`, borderRadius: 8, padding: 10, fontSize: 11, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{result.files?.[activeFile] || ''}</pre>
     </InfoGroup>
   </div>
 }
@@ -479,7 +492,7 @@ function Supervisor({ name, data, score }) {
 }
 
 function JsonMini({ obj }) {
-  return <pre style={{ margin: 0, fontSize: 10, lineHeight: 1.5, fontFamily: T.mono, color: T.muted, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{JSON.stringify(obj || {}, null, 2)}</pre>
+  return <pre style={{ margin: 0, fontSize: 11, lineHeight: 1.5, fontFamily: T.mono, color: T.muted, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{JSON.stringify(obj || {}, null, 2)}</pre>
 }
 
 function CoverPreview({ p, info, showGrid }) {
