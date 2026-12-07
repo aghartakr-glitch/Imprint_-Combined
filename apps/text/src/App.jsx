@@ -6,6 +6,7 @@ import { scalePatches, LEVEL_NAMES, detectIntensity } from "./nlIntensity.js";
 import { applyTracking, readTracking } from "./styTracking.js";
 import { planFontLike, patchText } from "./nlFonts.js";
 import { readRule, applyRule } from "./styRule.js";
+import { latexToModel, modelToIdml } from "./export/idml/index.js";
 import { applyNoteMarker, readNoteMarker } from "./styNoteMarker.js";
 import { ensureFootskip } from "./styGeometry.js";
 import { planMargins } from "./nlMargin.js";
@@ -1065,6 +1066,24 @@ function downloadToBookFolder(content, mimeType, bookTitle, runId, filename) {
 }
 
 // 피드백 적용마다 system_rules를 책 제목별 폴더에 자동 백업 (포트/localStorage 손실 대비)
+// InDesign(.idml) 내보내기: main.tex + imprint-style.sty → 문서 모델 → IDML 패키지(zip).
+// 변환하지 못한 부분의 목록을 돌려준다. 변환 실패는 예외로 던진다.
+// footnotes: 'native'(기본) = InDesign 정식 각주, 'frame' = 쪽 아래 별도 프레임
+function downloadIdmlToBookFolder(latexSrc, styleSrc, bookTitle, runId, footnotes = 'native') {
+  const { model, warnings } = latexToModel(latexSrc, styleSrc);
+  const bytes = modelToIdml(model, { footnotes });
+  const blob = new Blob([bytes], { type: 'application/vnd.adobe.indesign-idml-package' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${sessionFolderPath(bookTitle, runId)}/book.idml`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return warnings;
+}
+
 function downloadSystemRulesBackup(experimentId, bookTitle, runId) {
   try {
     const sr = loadSystemRules();
@@ -3230,9 +3249,8 @@ export default function App() {
 4. 공간 기획은 미학뿐 아니라 임대료, 접근성, 지역 관계와 연결된다.`,
     면주: "골목 재생",
   });
-  const [inputTab, setInputTab] = useState(() => {
-    try { return localStorage.getItem('imprint_baseline_latex') ? 'experiment' : 'text'; } catch { return 'text'; }
-  }); // 'text' | 'experiment'
+  // 항상 텍스트 입력창을 보여준다 (변수별 수정 요청 폼은 열지 않음)
+  const [inputTab, setInputTab] = useState('text'); // 'text' | 'experiment'
   const [experimentFeedback, setExperimentFeedback] = useState(''); // 사용자 정답 피드백 (레거시, 유지)
   const [satisfactionScore, setSatisfactionScore] = useState(null); // 1~5 또는 null
   const [feedbackCorrections, setFeedbackCorrections] = useState([]); // [{target_variable, system_pct, user_pct, direction_match}]
@@ -9319,7 +9337,7 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                     borderTopColor:"#fff", borderRadius:"50%", animation:"spin 0.8s linear infinite" }} />
                   {L("생성 중","Analyzing & generating style…")}
                 </>
-              ) : <>{L("실행","Run")}</>}
+              ) : <>{isDone ? L("재생성","Regenerate") : L("실행","Run")}</>}
             </button>
             {err && (
               <div style={{ marginTop:8, fontSize:12, color:"#111111", padding:"8px 12px",
@@ -9867,6 +9885,30 @@ ${intent === 'question' ? '(질문 모드: 참고용, 수정 금지)\n' : ''}${c
                             background:T.surface, color:T.ink, cursor:"pointer",
                             transition:"all 150ms" }}>
                           ⬇ 다운로드
+                        </button>
+                        <button title={L("main.tex와 imprint-style.sty를 InDesign 패키지(.idml)로 변환해 저장합니다","Convert main.tex and imprint-style.sty to an InDesign package (.idml)")}
+                          onClick={() => {
+                            try {
+                              const warnings = downloadIdmlToBookFolder(latex, styCode, fields.제목, currentRunId);
+                              if (warnings.length) alert(`InDesign(.idml)\n\n- ${warnings.join('\n- ')}`);
+                            } catch (e) { alert(`InDesign export failed: ${e.message}`); }
+                          }}
+                          style={{ padding:"8px 16px", fontSize:12, fontWeight:600,
+                            border:`1px solid ${T.border}`, borderRadius:10, whiteSpace:"nowrap",
+                            background:T.surface, color:T.ink, cursor:"pointer", transition:"all 150ms" }}>
+                          ⬇ InDesign(.idml)
+                        </button>
+                        <button title={L("InDesign에서 열리지 않을 때: 각주를 쪽 아래 별도 프레임으로 넣는 방식으로 저장합니다","If native footnotes fail to open in InDesign: save with footnotes in a separate frame")}
+                          onClick={() => {
+                            try {
+                              const warnings = downloadIdmlToBookFolder(latex, styCode, fields.제목, currentRunId, 'frame');
+                              if (warnings.length) alert(`InDesign(.idml, frame)\n\n- ${warnings.join('\n- ')}`);
+                            } catch (e) { alert(`InDesign export failed: ${e.message}`); }
+                          }}
+                          style={{ padding:"8px 12px", fontSize:11, fontWeight:600,
+                            border:`1px solid ${T.border}`, borderRadius:10, whiteSpace:"nowrap",
+                            background:T.surface, color:T.muted, cursor:"pointer", transition:"all 150ms" }}>
+                          {L("각주 프레임판","Footnote-frame")}
                         </button>
                         <button onClick={copy}
                           style={{ padding:"8px 16px", fontSize:12, fontWeight:600,

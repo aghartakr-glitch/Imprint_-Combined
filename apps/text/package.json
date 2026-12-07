@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "test:idml": "node --test \"test/idml/*.test.mjs\"",
     "preview": "vite preview",
-    "server": "node --env-file=.env server/index.mjs"
+    "server": "node --env-file-if-exists=.env server/index.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.113.0",
