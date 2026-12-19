@@ -50,6 +50,7 @@ export function formatReferenceText(rules) {
     `  서체지시: ${r.서체생성지시 || '-'}`,
     `  레이아웃지시: ${r.레이아웃생성지시 || '-'}`,
     `  키워드: ${r.생성키워드 || '-'}`,
+    `  분석 신뢰도: ${r.analysis_confidence || '표시 없음'} (이미지 분석 모델 자체 표시; 사람 검수나 최종 승인을 뜻하지 않음)`,
   ].join('\n')).join('\n\n')
 }
 
@@ -61,5 +62,9 @@ export function toLayoutMatches(rules) {
     genre_raw: r.대상분류,
     grid: { type: r.레이아웃유형, columns: r.추정열수, rows: r.추정행수 },
     rule: { suitable_for: String(r.적합용도 || '').split(',').map((s) => s.trim()).filter(Boolean) },
+    analysis_confidence: r.analysis_confidence ?? null,
+    confidence_source: r.confidence_source ?? null,
+    human_reviewed: r.human_reviewed ?? false,
+    previous_exclusion_reason: r.previous_exclusion_reason ?? null,
   }))
 }

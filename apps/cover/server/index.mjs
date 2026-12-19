@@ -248,29 +248,48 @@ function buildScatterDesign(info) {
   }
 }
 
-// LLM이 실제 사용자 요청을 자유롭게 blocks[]로 디자인하는 것이 기본 경로다.
-// 코드 생성기(layoutGenerators.mjs)는 "패턴 사전"이 아니라 API 키가 없거나 LLM 호출이
-// 실패했을 때만 쓰는 안전망이다 — 키워드 매칭으로 LLM을 건너뛰면 사용자가 준 자연어를
-// 무시하고 유한한 템플릿 목록 중 하나로 항상 수렴하는 문제가 재발한다(과거에 지적받음).
+// LLM이 실제 사용자 요청을 바탕으로 blocks[]를 생성한다.
+// API 키가 없거나 필수 LLM 호출이 실패하면 기본 배치로 대체하지 않고 오류를 반환한다.
 async function buildAiDesign(info) {
-  const { generateSafeLocalFallback } = await import('./layoutGenerators.mjs')
   const { analyzeDesignIntent } = await import('./intentAnalyzer.mjs')
 
   // 키워드 기반 intent 분석은 LLM 프롬프트에 참고 힌트로만 실어 보낸다(비용 0).
   const intent = await analyzeDesignIntent(info, { useLLM: false })
   console.log(`[imprint-cover] 키워드 힌트 → compositionMode=${intent.compositionMode || 'null'} (참고용, LLM에 전달)`)
+  let candidateAudit = null
 
   if (!capabilities().llm) {
-    console.warn('[imprint-cover] API key 없음 — safe_fallback 사용')
-    return { aiDesign: generateSafeLocalFallback(intent, info), layoutMatches: [], aiDesignError: null }
+    const reason = 'ANTHROPIC_API_KEY 없음'
+    console.error(`[imprint-cover] ${reason} — 표지 생성을 중단합니다`)
+    return { aiDesign: null, layoutMatches: [], aiDesignError: reason }
   }
 
   try {
     console.log('[imprint-cover] 자연어 의도 → LLM blocks[] 생성 (실제 API 호출)')
-    // 표지 데이터셋에서 책과 맞는 3건만 골라 참고로 붙인다(전체를 넣으면 토큰 비용이 크다).
-    // 코퍼스에서 분석 신뢰도가 낮다고 표시된 번호는 제외한다.
-    const lowConfidence = new Set((await coverLayoutCorpus()).filter((c) => c.usable === false).map((c) => c.ref_id))
-    const references = selectCoverReferences(await datasetRules(), info, { topN: 3, excludeIds: lowConfidence })
+    // 289건 전체를 후보군으로 사용한다. 신뢰도 표시는 이미지 분석 모델이 부여한
+    // 메타데이터로만 보존하며, 사람 검수 결과처럼 후보를 제외하는 데 사용하지 않는다.
+    const confidenceById = new Map((await coverLayoutCorpus()).map((c) => [c.ref_id, c]))
+    const allRules = await datasetRules()
+    const enrichedRules = allRules.map((r) => {
+      const analysis = confidenceById.get(r.레퍼런스번호)
+      const confidence = analysis?.review?.layout_confidence ?? analysis?.rule?.confidence ?? null
+      return {
+        ...r,
+        analysis_confidence: confidence,
+        confidence_source: confidence ? 'image_analysis_model' : 'not_recorded',
+        human_reviewed: false,
+        previous_exclusion_reason: confidence === '낮음'
+          ? '이전 후보 필터에서 모델 자체 신뢰도 표시가 낮아 제외됨'
+          : null,
+      }
+    })
+    candidateAudit = {
+      candidate_count: enrichedRules.length,
+      previously_excluded_count: enrichedRules.filter((r) => r.previous_exclusion_reason).length,
+      previous_filter_reason: '이미지 분석 모델이 표시한 낮은 신뢰도',
+      current_filter_policy: '신뢰도와 무관하게 전체 후보 포함',
+    }
+    const references = selectCoverReferences(enrichedRules, info, { topN: 3 })
     const layoutMatches = toLayoutMatches(references)
     console.log(`[imprint-cover] 표지 데이터 참고: ${layoutMatches.map((m) => m.ref_id).join(', ') || '없음'}`)
     if (info.intent || info.avoid) console.log(`[imprint-cover] 사용자 의도 기반 설계`)
@@ -284,9 +303,7 @@ async function buildAiDesign(info) {
     const { generateCoverDesignLite } = await import(module)
     const design = await generateCoverDesignLite({ info, referenceText: formatReferenceText(references), intentHint: intent })
     design._trimBounds = trimBounds
-    // 서체 선택(2026-07-20~)은 레이아웃과 별개의 2차 호출이다 — 실패해도 표지 생성 자체를
-    // 막지 않는다(font_overrides가 비면 resolveBlocksLayout이 이미 기본 서체로 안전하게
-    // 처리하므로 자연히 폴백된다).
+    // 서체 선택은 레이아웃과 별개의 필수 호출이다. 실패하면 생성 전체를 오류로 반환한다.
     try {
       const { selectCoverFonts } = await import(module)
       const fontSelection = await selectCoverFonts({ info })
@@ -302,23 +319,19 @@ async function buildAiDesign(info) {
       design.unify_custom_with_title = !!fontSelection.unify_custom_with_title
     } catch (fontErr) {
       const reason = String(fontErr.message || fontErr)
-      console.warn('[imprint-cover] selectCoverFonts 실패, 기본 서체로 진행:', reason)
-      // 실패 사유를 콘솔에만 남기면 서버가 재시작되는 순간 사라져 재현/디버깅이 불가능하다
-      // (실측: role_font_overrides가 {}로 비어있는데 원인을 알 수 없었던 사고). generation_log.md에
-      // 남겨 다음 실행에서도 왜 서체 선택이 폴백됐는지 바로 보이게 한다.
-      design._fontSelectionError = reason
+      console.warn('[imprint-cover] selectCoverFonts 실패, 표지 생성을 중단합니다:', reason)
+      // 실패 사유를 오류 응답에 포함해 호출 실패가 성공한 결과처럼 보이지 않게 한다.
+      throw new Error(`서체 선택 실패: ${reason}`)
     }
-    // 색상 분석(2026-07-21~)은 서체 선택과도 별개인 3차 호출이다 — 실패해도 표지 생성
-    // 자체를 막지 않는다(color_analysis가 비면 resolveBlocksLayout이 이미 흰/검정으로
-    // 안전하게 폴백하므로 자연히 동작).
+    // 색상 분석도 필수 호출이며 실패하면 생성 전체를 오류로 반환한다.
     try {
       const { selectCoverColors } = await import(module)
       const colorAnalysis = await selectCoverColors({ info })
       design.color_analysis = colorAnalysis
     } catch (colorErr) {
       const reason = String(colorErr.message || colorErr)
-      console.warn('[imprint-cover] selectCoverColors 실패, 기본 흑백으로 진행:', reason)
-      design._colorAnalysisError = reason
+      console.warn('[imprint-cover] selectCoverColors 실패, 표지 생성을 중단합니다:', reason)
+      throw new Error(`색상 선택 실패: ${reason}`)
     }
     // 블록별 색상(2026-07-24~)은 4차 호출이다 — reference_style에 hex가 2개 이상
     // 명시된 경우("배경: #101522 / 제목: #B8FF5A / 숫자: #FF9E45"처럼 역할별 hex를 직접
@@ -351,21 +364,31 @@ async function buildAiDesign(info) {
         }
       } catch (blockColorErr) {
         const reason = String(blockColorErr.message || blockColorErr)
-        console.warn('[imprint-cover] selectBlockColors 실패, 기본 글자색으로 진행:', reason)
-        design._blockColorError = reason
+        console.warn('[imprint-cover] selectBlockColors 실패, 표지 생성을 중단합니다:', reason)
+        throw new Error(`블록별 색상 선택 실패: ${reason}`)
       }
     }
-    return { aiDesign: design, layoutMatches, aiDesignError: null }
+    return { aiDesign: design, layoutMatches, candidateAudit, aiDesignError: null }
   } catch (e) {
     const reason = String(e.message || e)
-    console.error('[imprint-cover] LLM blocks 생성 실패, safe_fallback:', reason)
-    return { aiDesign: generateSafeLocalFallback(intent, info), layoutMatches: [], aiDesignError: reason }
+    console.error('[imprint-cover] LLM 생성 실패 — 표지 생성을 중단합니다:', reason)
+    return { aiDesign: null, layoutMatches: [], candidateAudit, aiDesignError: reason }
   }
 }
 
 async function buildAndWrite({ runId, info }) {
   const { sty, tex } = await templates()
-  const { aiDesign, layoutMatches, aiDesignError } = await buildAiDesign(info)
+  const { aiDesign, layoutMatches, candidateAudit, aiDesignError } = await buildAiDesign(info)
+  if (aiDesignError || !aiDesign) {
+    return {
+      ok: false,
+      errorCode: 'COVER_LLM_GENERATION_FAILED',
+      reason: aiDesignError || 'LLM이 표지 배치를 생성하지 못했습니다.',
+      aiDesignError: aiDesignError || 'LLM이 표지 배치를 생성하지 못했습니다.',
+      layoutMatches,
+      candidateAudit,
+    }
+  }
   const pipeline = generateCoverPipeline({
     runId,
     info,
@@ -383,12 +406,14 @@ async function buildAndWrite({ runId, info }) {
   for (const [name, content] of Object.entries(pipeline.files)) await writeFile(join(outDir, name), content, 'utf8')
 
   return {
+    ok: true,
     files: pipeline.files,
     params: pipeline.params,
     outputFolder: `outputs/${runId}`,
     aiDesign,
     aiDesignError,
     layoutMatches,
+    candidateAudit,
     contentAnalysis: pipeline.contentAnalysis,
     designDirection: pipeline.designDirection,
     designParameters: pipeline.designParameters,
@@ -436,6 +461,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: false, reason: '제목을 입력해주세요.' })
       }
       const out = await buildAndWrite({ runId, info })
+      if (out.ok === false) return send(res, 503, out)
       let sheet = { recorded: false }
       if (capabilities().sheets) {
         try {
@@ -477,8 +503,14 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && path === '/api/compile') {
       const { runId, info } = await readBody(req)
       let rid = runId
-      if (!rid) { rid = `run_${stamp()}`; await buildAndWrite({ runId: rid, info }) }
-      else if (!existsSync(resolve(ROOT, 'outputs', rid, 'cover.tex'))) await buildAndWrite({ runId: rid, info })
+      if (!rid) {
+        rid = `run_${stamp()}`
+        const generated = await buildAndWrite({ runId: rid, info })
+        if (generated.ok === false) return send(res, 503, generated)
+      } else if (!existsSync(resolve(ROOT, 'outputs', rid, 'cover.tex'))) {
+        const generated = await buildAndWrite({ runId: rid, info })
+        if (generated.ok === false) return send(res, 503, generated)
+      }
       const result = await compile(rid)
       return send(res, 200, { runId: rid, ...result })
     }
@@ -488,6 +520,7 @@ const server = http.createServer(async (req, res) => {
       const { recordRun } = await import('./sheets.mjs')
       const { runId = `run_${stamp()}`, info = {}, llm } = await readBody(req)
       const out = await buildAndWrite({ runId, info })
+      if (out.ok === false) return send(res, 503, out)
       const result = await recordRun({ runId, info, ...out, referenceVersion: (await referenceKnowledge()).version })
       return send(res, 200, { ...result, runId })
     }

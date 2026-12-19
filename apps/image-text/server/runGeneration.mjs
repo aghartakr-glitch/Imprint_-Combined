@@ -21,7 +21,6 @@ import { analyzeImages } from '../src/core/content/analyzeImages.js'
 import { inferImageTextRelations } from '../src/core/content/inferImageTextRelations.js'
 import { matchImageToTextBlocks } from '../src/core/content/matchImageToTextBlocks.js'
 import { buildContentGroups, summarizeContentGroupsForPrompt } from '../src/core/content/buildContentGroups.js'
-import { buildContentGroupPlan } from '../src/core/validation/repairContentGroupLayout.js'
 import { mapImageTextRelations } from '../src/core/content/mapImageTextRelations.js'
 import { validateCollisions } from '../src/core/validation/validateCollisions.js'
 import { validateResolvedLayout, assertResolvedPagesInsideBounds } from '../src/core/validation/validateResolvedLayout.js'
@@ -374,85 +373,33 @@ async function runGenerationInner({
       promptContext, imageCount: analysis.imageCount, textBlocks: textBlocksAdvanced, contentGroupModel, imageAspectRatios: imageRatios,
     }, llmOptions)
 
-  // LLM succeeded (or was skipped) - candidates available
+  // An unavailable or failed LLM must be visible as an error. Do not mask it by
+  // rendering a rule-based or specialized candidate as if LLM generation had succeeded.
+  if (llmResult.fallbackUsed) {
+    const errorMsg = `LLM 기반 레이아웃 생성 실패: ${llmResult.fallbackReason || '유효한 후보가 없습니다.'}`
+    console.error(`[GENERATION FAILED] ${errorMsg}`)
+    return {
+      ok: false,
+      errorCode: 'LAYOUT_LLM_GENERATION_FAILED',
+      error: errorMsg,
+      fallback_used: true,
+      fallback_reason: llmResult.fallbackReason || null,
+      llm_reasoning_available: false,
+      suggested_action: 'LLM API 키, API 호출 상태, 생성 응답을 확인해 주세요.',
+    }
+  }
+
+  // LLM succeeded or an intentional specialized-layout path skipped it.
   const candidatePool = llmResult.candidates || []
   const recentLayouts = loadRecentLayouts(diversityHistoryPath)
 
-  // Add the specialized layout as a candidate (already built/validated above, at zero extra API
-  // cost). This must happen BEFORE the fallbackUsed hard-fail check below: specializedCandidate
-  // already passed the exact same validateLayoutPlan check the LLM's own candidates go through --
-  // it is not a "best-effort"/unvalidated render, so there is no reason to discard it and force a
-  // paid retry just because the LLM's candidate separately failed (confirmed 2026-07-27: a real
-  // generation had a valid specializedCandidate available but still hard-failed here, wasting the
-  // API spend that had already happened for a document that could have rendered for free).
+  // Add a specialized layout as an alternative only after the LLM call succeeds or the
+  // specialized path was intentionally selected without calling the LLM.
   if (specializedCandidate) {
     candidatePool.push(specializedCandidate)
   }
 
-  // Guaranteed deterministic fallback (added 2026-07-27). Built from the content-group model alone,
-  // with no LLM plan involved, and admitted ONLY if it passes the exact same validateLayoutPlan
-  // check every other candidate must pass -- so this is not best-effort rendering of a failed plan,
-  // it is a different, fully valid plan. Added only when nothing else survived, so it never competes
-  // with a working LLM layout.
-  //
-  // Why this exists: "any surviving validation issue means zero output" was returning an error
-  // message for API calls the user had already paid for, repeatedly. A document that can be laid out
-  // deterministically must never come back as nothing.
-  if (candidatePool.length === 0) {
-    const deterministicPlan = buildContentGroupPlan({
-      contentGroupModel,
-      textBlocks: textBlocksAdvanced,
-      // gridSettings.resolved_grid_settings alone has no `columns`/`page_size`/`margin_preset` --
-      // those live only on gridSettings.grid_spec (see GridPresetManager.js's return shape). Passing
-      // resolved_grid_settings by itself meant this builder always fell through to the hardcoded
-      // GRID_COLUMNS default (6), silently ignoring whatever column count the user picked in the UI
-      // (confirmed 2026-07-27: user selected 4단 and still got a 6-column layout). Merge both so
-      // every field this builder reads is actually present.
-      gridSettings: { ...gridSettings.resolved_grid_settings, ...gridSettings.grid_spec },
-      outputUnit,
-      forcedFullBleedImages: userLayoutSettings.forced_full_bleed_images ?? [],
-      imageAspectRatios: imageRatios,
-    })
-    const deterministicValidation = deterministicPlan
-      ? validateLayoutPlan(deterministicPlan, {
-        imageCount: analysis.imageCount,
-        textBlocks: textBlocksAdvanced,
-        contentGroupModel,
-        forcedFullBleedImages: userLayoutSettings.forced_full_bleed_images ?? [],
-        allowUnforcedFullBleed: userLayoutSettings.allow_unforced_full_bleed !== false,
-      })
-      : null
-    if (deterministicPlan && deterministicValidation?.passed) {
-      console.warn('[FALLBACK] LLM produced no valid candidate; using the deterministic content-group layout.')
-      candidatePool.push({
-        candidateId: deterministicPlan.candidate_id,
-        plan: deterministicPlan,
-        validation: deterministicValidation,
-        repaired: false,
-      })
-    } else if (deterministicValidation) {
-      console.error('[FALLBACK] deterministic content-group layout also failed validation:', deterministicValidation.issues.slice(0, 5))
-    }
-  }
-
-  // CRITICAL: best-effort rendering is banned (user directive) -- if NEITHER the LLM NOR either
-  // deterministic builder produced a validated candidate, fail hard rather than fabricate output
-  // from a plan that failed raw validation.
-  const bestEffortUsed = false
-  if (llmResult.fallbackUsed && candidatePool.length === 0) {
-    const errorMsg = `LLM-based layout reasoning failed: ${llmResult.fallbackReason || 'no candidate passed validation'}. Best-effort rendering is disabled; layout generation requires a fully validated candidate.`
-    console.error(`[GENERATION FAILED] ${errorMsg}`)
-    return {
-      ok: false,
-      error: errorMsg,
-      fallback_used: true,
-      fallback_reason: llmResult.fallbackReason,
-      llm_reasoning_available: false,
-      suggested_action: 'Check LLM API, cost budget, or schema parsing. Best-effort/rule-based fallback is disabled.',
-    }
-  }
-
-  // Validate candidates are available (should not happen if LLM succeeded above)
+  // A valid candidate is required from the LLM or the intentionally selected specialized path.
   if (candidatePool.length === 0) {
     const errorMsg = 'LLM produced valid response but no candidates are in candidatePool. This is an internal error.'
     console.error(`[GENERATION FAILED] ${errorMsg}`)
