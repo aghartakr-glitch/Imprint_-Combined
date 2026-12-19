@@ -256,6 +256,7 @@ async function buildAiDesign(info) {
   // 키워드 기반 intent 분석은 LLM 프롬프트에 참고 힌트로만 실어 보낸다(비용 0).
   const intent = await analyzeDesignIntent(info, { useLLM: false })
   console.log(`[imprint-cover] 키워드 힌트 → compositionMode=${intent.compositionMode || 'null'} (참고용, LLM에 전달)`)
+  let candidateAudit = null
 
   if (!capabilities().llm) {
     const reason = 'ANTHROPIC_API_KEY 없음'
@@ -268,20 +269,27 @@ async function buildAiDesign(info) {
     // 289건 전체를 후보군으로 사용한다. 신뢰도 표시는 이미지 분석 모델이 부여한
     // 메타데이터로만 보존하며, 사람 검수 결과처럼 후보를 제외하는 데 사용하지 않는다.
     const confidenceById = new Map((await coverLayoutCorpus()).map((c) => [c.ref_id, c]))
-    const references = selectCoverReferences(await datasetRules(), info, { topN: 3 })
-      .map((r) => {
-        const analysis = confidenceById.get(r.레퍼런스번호)
-        const confidence = analysis?.review?.layout_confidence ?? analysis?.rule?.confidence ?? null
-        return {
-          ...r,
-          analysis_confidence: confidence,
-          confidence_source: confidence ? 'image_analysis_model' : 'not_recorded',
-          human_reviewed: false,
-          previous_exclusion_reason: confidence === '낮음'
-            ? '이전 후보 필터에서 모델 자체 신뢰도 표시가 낮아 제외됨'
-            : null,
-        }
-      })
+    const allRules = await datasetRules()
+    const enrichedRules = allRules.map((r) => {
+      const analysis = confidenceById.get(r.레퍼런스번호)
+      const confidence = analysis?.review?.layout_confidence ?? analysis?.rule?.confidence ?? null
+      return {
+        ...r,
+        analysis_confidence: confidence,
+        confidence_source: confidence ? 'image_analysis_model' : 'not_recorded',
+        human_reviewed: false,
+        previous_exclusion_reason: confidence === '낮음'
+          ? '이전 후보 필터에서 모델 자체 신뢰도 표시가 낮아 제외됨'
+          : null,
+      }
+    })
+    candidateAudit = {
+      candidate_count: enrichedRules.length,
+      previously_excluded_count: enrichedRules.filter((r) => r.previous_exclusion_reason).length,
+      previous_filter_reason: '이미지 분석 모델이 표시한 낮은 신뢰도',
+      current_filter_policy: '신뢰도와 무관하게 전체 후보 포함',
+    }
+    const references = selectCoverReferences(enrichedRules, info, { topN: 3 })
     const layoutMatches = toLayoutMatches(references)
     console.log(`[imprint-cover] 표지 데이터 참고: ${layoutMatches.map((m) => m.ref_id).join(', ') || '없음'}`)
     if (info.intent || info.avoid) console.log(`[imprint-cover] 사용자 의도 기반 설계`)
@@ -311,7 +319,7 @@ async function buildAiDesign(info) {
       design.unify_custom_with_title = !!fontSelection.unify_custom_with_title
     } catch (fontErr) {
       const reason = String(fontErr.message || fontErr)
-      console.warn('[imprint-cover] selectCoverFonts 실패, 기본 서체로 진행:', reason)
+      console.warn('[imprint-cover] selectCoverFonts 실패, 표지 생성을 중단합니다:', reason)
       // 실패 사유를 오류 응답에 포함해 호출 실패가 성공한 결과처럼 보이지 않게 한다.
       throw new Error(`서체 선택 실패: ${reason}`)
     }
@@ -322,7 +330,7 @@ async function buildAiDesign(info) {
       design.color_analysis = colorAnalysis
     } catch (colorErr) {
       const reason = String(colorErr.message || colorErr)
-      console.warn('[imprint-cover] selectCoverColors 실패, 기본 흑백으로 진행:', reason)
+      console.warn('[imprint-cover] selectCoverColors 실패, 표지 생성을 중단합니다:', reason)
       throw new Error(`색상 선택 실패: ${reason}`)
     }
     // 블록별 색상(2026-07-24~)은 4차 호출이다 — reference_style에 hex가 2개 이상
@@ -360,17 +368,17 @@ async function buildAiDesign(info) {
         throw new Error(`블록별 색상 선택 실패: ${reason}`)
       }
     }
-    return { aiDesign: design, layoutMatches, aiDesignError: null }
+    return { aiDesign: design, layoutMatches, candidateAudit, aiDesignError: null }
   } catch (e) {
     const reason = String(e.message || e)
     console.error('[imprint-cover] LLM 생성 실패 — 표지 생성을 중단합니다:', reason)
-    return { aiDesign: null, layoutMatches: [], aiDesignError: reason }
+    return { aiDesign: null, layoutMatches: [], candidateAudit, aiDesignError: reason }
   }
 }
 
 async function buildAndWrite({ runId, info }) {
   const { sty, tex } = await templates()
-  const { aiDesign, layoutMatches, aiDesignError } = await buildAiDesign(info)
+  const { aiDesign, layoutMatches, candidateAudit, aiDesignError } = await buildAiDesign(info)
   if (aiDesignError || !aiDesign) {
     return {
       ok: false,
@@ -378,6 +386,7 @@ async function buildAndWrite({ runId, info }) {
       reason: aiDesignError || 'LLM이 표지 배치를 생성하지 못했습니다.',
       aiDesignError: aiDesignError || 'LLM이 표지 배치를 생성하지 못했습니다.',
       layoutMatches,
+      candidateAudit,
     }
   }
   const pipeline = generateCoverPipeline({
@@ -404,6 +413,7 @@ async function buildAndWrite({ runId, info }) {
     aiDesign,
     aiDesignError,
     layoutMatches,
+    candidateAudit,
     contentAnalysis: pipeline.contentAnalysis,
     designDirection: pipeline.designDirection,
     designParameters: pipeline.designParameters,
