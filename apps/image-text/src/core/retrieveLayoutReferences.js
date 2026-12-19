@@ -42,7 +42,10 @@ function draw(pool, n, context, random, picked) {
 export function retrieveLayoutReferences({
   imageCount, textDensity, outputUnit, layoutFamily, imageOrientations = [],
 }, { topN = 3, random = Math.random } = {}) {
-  const records = loadDatasetSamples().filter((r) => r.pattern_id && r.image_count)
+  // Keep rows with image_count=0 too; do not drop any of the 1,000 source records.
+  const records = loadDatasetSamples().filter((r) =>
+    r.pattern_id && String(r.image_count ?? '').trim() !== '' && Number.isFinite(Number(r.image_count))
+  )
   const context = { outputUnit, layoutFamily, imageOrientations }
 
   // Nearest image count present in the data (exact when it exists; 7+ images fall back to the max).
@@ -62,5 +65,10 @@ export function retrieveLayoutReferences({
     image_count: Number(record.image_count),
     text_length_level: record.text_length_level,
     quality_score: Number(record.quality_score) || null,
+    source_name: record.source_name || null,
+    source_type: record.source_type || null,
+    synthetic_status: /synthetic|합성/i.test(String(record.source_name || ''))
+      ? 'marked_synthetic'
+      : 'marker_missing',
   }))
 }
