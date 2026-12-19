@@ -213,6 +213,7 @@ export default function App() {
     }
     setBusy(true)
     setError('')
+    setResult(null)
     setPdfUrl('')
     setPdfStatus(null)
     setPdfReason('')
