@@ -61,5 +61,9 @@ export function toLayoutMatches(rules) {
     genre_raw: r.대상분류,
     grid: { type: r.레이아웃유형, columns: r.추정열수, rows: r.추정행수 },
     rule: { suitable_for: String(r.적합용도 || '').split(',').map((s) => s.trim()).filter(Boolean) },
+    analysis_confidence: r.analysis_confidence ?? null,
+    confidence_source: r.confidence_source ?? null,
+    human_reviewed: r.human_reviewed ?? false,
+    previous_exclusion_reason: r.previous_exclusion_reason ?? null,
   }))
 }
