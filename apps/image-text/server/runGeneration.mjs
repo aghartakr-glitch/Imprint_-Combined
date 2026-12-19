@@ -393,13 +393,8 @@ async function runGenerationInner({
   const candidatePool = llmResult.candidates || []
   const recentLayouts = loadRecentLayouts(diversityHistoryPath)
 
-  // Add the specialized layout as a candidate (already built/validated above, at zero extra API
-  // cost). This must happen BEFORE the fallbackUsed hard-fail check below: specializedCandidate
-  // already passed the exact same validateLayoutPlan check the LLM's own candidates go through --
-  // it is not a "best-effort"/unvalidated render, so there is no reason to discard it and force a
-  // paid retry just because the LLM's candidate separately failed (confirmed 2026-07-27: a real
-  // generation had a valid specializedCandidate available but still hard-failed here, wasting the
-  // API spend that had already happened for a document that could have rendered for free).
+  // Add a specialized layout as an alternative only after the LLM call succeeds or the
+  // specialized path was intentionally selected without calling the LLM.
   if (specializedCandidate) {
     candidatePool.push(specializedCandidate)
   }
