@@ -298,7 +298,7 @@ DESIGN REQUIREMENTS (what makes it read as one object rather than two):
     suggestedLayoutFamily && Object.keys(suggestedLayoutFamily).length > 0 ? `Suggested layout family (based on image count and content structure):\n${JSON.stringify(suggestedLayoutFamily)}` : undefined,
     imageMetadata && imageMetadata.length > 0 ? `Image metadata (per-image facts; estimated_role is a starting hint, you may override it):\n${JSON.stringify(imageMetadata)}` : undefined,
     patternLibrarySummary && patternLibrarySummary.length > 0 ? `Layout knowledge base (design grammar reference, not fixed templates):\n${JSON.stringify(patternLibrarySummary)}` : undefined,
-    retrievedReferences && retrievedReferences.length > 0 ? `Retrieved reference examples (real tagged pages most similar to this input -- guidance only, do not copy any single example verbatim):\n${JSON.stringify(retrievedReferences.slice(0, MAX_REFERENCES_FOR_PROMPT))}` : undefined,
+    retrievedReferences && retrievedReferences.length > 0 ? `Retrieved layout examples from the dataset (use as pattern references; preserve each row's source and synthetic_status metadata):\n${JSON.stringify(retrievedReferences.slice(0, MAX_REFERENCES_FOR_PROMPT))}` : undefined,
   ].filter(Boolean)
 
   if (userLayoutSettings && Object.values(userLayoutSettings).some((v) => v && v !== 'auto')) {
