@@ -349,7 +349,9 @@ export default function App() {
               </div>
             )}
             <div key={result?.runId || 'empty'} className="imp-enter" style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 28, overflow: 'auto' }}>
-              {!result ? <WaitingState t={t} />
+              {!result ? (error
+                ? <div role="alert" style={{ maxWidth: 480, padding: 20, color: '#B00020', lineHeight: 1.6 }}>{error}</div>
+                : <WaitingState t={t} />)
                 : previewMode === 'pdf' && pdfUrl ? (
                   <iframe title="cover-pdf-preview" src={pdfUrl} style={{ width: '100%', height: '100%', border: `1px solid ${T.border}`, background: '#fff' }} />
                 ) : (
@@ -379,7 +381,7 @@ export default function App() {
         <aside data-pane="result" style={{ ...panel }}>
           <div style={panelHead}>{t.resultPanelTitle}</div>
           <div className="imp-scroll" style={panelBody}>
-          {!result ? <RightWaiting t={t} /> : <ResultPanel result={result} activeFile={activeFile} setActiveFile={setActiveFile} t={t} PARAM_LABELS={PARAM_LABELS} />}
+          {!result ? <RightWaiting t={t} /> : <ResultPanel result={result} activeFile={activeFile} setActiveFile={setActiveFile} t={t} PARAM_LABELS={PARAM_LABELS} lang={lang} />}
           </div>
         </aside>
       </div>
@@ -427,7 +429,7 @@ function RightWaiting({ t }) {
   </div>
 }
 
-function ResultPanel({ result, activeFile, setActiveFile, t, PARAM_LABELS }) {
+function ResultPanel({ result, activeFile, setActiveFile, t, PARAM_LABELS, lang }) {
   const p = result.params || {}
   const files = Object.keys(result.files || {})
   const ai = result.aiDesign
@@ -454,6 +456,18 @@ function ResultPanel({ result, activeFile, setActiveFile, t, PARAM_LABELS }) {
           <div key={m.ref_id} style={{ fontSize: 12, lineHeight: 1.6, marginBottom: 8, paddingBottom: 8, borderBottom: `1px solid ${T.border}` }}>
             <b>{m.ref_id}</b> · {m.genre_raw} · {m.grid?.type}({m.grid?.columns}열×{m.grid?.rows}행)
             <div style={{ color: T.muted }}>{(m.rule?.suitable_for || []).join(', ')}</div>
+            <div style={{ color: T.muted }}>
+              {lang === 'ko' ? '분석 신뢰도(모델 자체 표시): ' : 'Model-assigned confidence: '}
+              {m.analysis_confidence || (lang === 'ko' ? '표시 없음' : 'not recorded')}
+              {lang === 'ko' ? ' · 사람 검수나 최종 승인 기록이 아님' : ' · not human review or final approval'}
+            </div>
+            {m.previous_exclusion_reason && (
+              <div style={{ color: '#9A6700' }}>
+                {lang === 'ko' ? '이전 후보 제외 사유: ' : 'Previous exclusion reason: '}
+                {m.previous_exclusion_reason}
+                {lang === 'ko' ? ' · 현재 후보에 포함됨' : ' · now included'}
+              </div>
+            )}
           </div>
         ))}
       </InfoGroup>
