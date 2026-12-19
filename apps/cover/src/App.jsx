@@ -450,6 +450,20 @@ function ResultPanel({ result, activeFile, setActiveFile, t, PARAM_LABELS, lang 
         </p>
       )}
     </InfoGroup>
+    {result.candidateAudit && (
+      <InfoGroup title={lang === 'ko' ? '표지 후보 데이터' : 'Cover reference data'}>
+        <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.6 }}>
+          {lang === 'ko'
+            ? `${result.candidateAudit.candidate_count}건 전체 후보 · 과거 낮은 모델 신뢰도 표시로 제외된 ${result.candidateAudit.previously_excluded_count}건도 포함`
+            : `${result.candidateAudit.candidate_count} candidates total · includes ${result.candidateAudit.previously_excluded_count} previously filtered by low model-assigned confidence`}
+        </div>
+        <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.6 }}>
+          {lang === 'ko'
+            ? '과거 제외 사유는 이미지 분석 모델의 자체 신뢰도 표시이며 사람 검수나 최종 승인 기록이 아닙니다.'
+            : 'The former exclusion used the image-analysis model’s own confidence label, not human review or final approval.'}
+        </div>
+      </InfoGroup>
+    )}
     {result.layoutMatches?.length > 0 && (
       <InfoGroup title={t.layoutMatchTitle}>
         {result.layoutMatches.map((m) => (
