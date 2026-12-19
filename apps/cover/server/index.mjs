@@ -248,10 +248,8 @@ function buildScatterDesign(info) {
   }
 }
 
-// LLM이 실제 사용자 요청을 자유롭게 blocks[]로 디자인하는 것이 기본 경로다.
-// 코드 생성기(layoutGenerators.mjs)는 "패턴 사전"이 아니라 API 키가 없거나 LLM 호출이
-// 실패했을 때만 쓰는 안전망이다 — 키워드 매칭으로 LLM을 건너뛰면 사용자가 준 자연어를
-// 무시하고 유한한 템플릿 목록 중 하나로 항상 수렴하는 문제가 재발한다(과거에 지적받음).
+// LLM이 실제 사용자 요청을 바탕으로 blocks[]를 생성한다.
+// API 키가 없거나 필수 LLM 호출이 실패하면 기본 배치로 대체하지 않고 오류를 반환한다.
 async function buildAiDesign(info) {
   const { analyzeDesignIntent } = await import('./intentAnalyzer.mjs')
 
@@ -297,9 +295,7 @@ async function buildAiDesign(info) {
     const { generateCoverDesignLite } = await import(module)
     const design = await generateCoverDesignLite({ info, referenceText: formatReferenceText(references), intentHint: intent })
     design._trimBounds = trimBounds
-    // 서체 선택(2026-07-20~)은 레이아웃과 별개의 2차 호출이다 — 실패해도 표지 생성 자체를
-    // 막지 않는다(font_overrides가 비면 resolveBlocksLayout이 이미 기본 서체로 안전하게
-    // 처리하므로 자연히 폴백된다).
+    // 서체 선택은 레이아웃과 별개의 필수 호출이다. 실패하면 생성 전체를 오류로 반환한다.
     try {
       const { selectCoverFonts } = await import(module)
       const fontSelection = await selectCoverFonts({ info })
@@ -316,14 +312,10 @@ async function buildAiDesign(info) {
     } catch (fontErr) {
       const reason = String(fontErr.message || fontErr)
       console.warn('[imprint-cover] selectCoverFonts 실패, 기본 서체로 진행:', reason)
-      // 실패 사유를 콘솔에만 남기면 서버가 재시작되는 순간 사라져 재현/디버깅이 불가능하다
-      // (실측: role_font_overrides가 {}로 비어있는데 원인을 알 수 없었던 사고). generation_log.md에
-      // 남겨 다음 실행에서도 왜 서체 선택이 폴백됐는지 바로 보이게 한다.
+      // 실패 사유를 오류 응답에 포함해 호출 실패가 성공한 결과처럼 보이지 않게 한다.
       throw new Error(`서체 선택 실패: ${reason}`)
     }
-    // 색상 분석(2026-07-21~)은 서체 선택과도 별개인 3차 호출이다 — 실패해도 표지 생성
-    // 자체를 막지 않는다(color_analysis가 비면 resolveBlocksLayout이 이미 흰/검정으로
-    // 안전하게 폴백하므로 자연히 동작).
+    // 색상 분석도 필수 호출이며 실패하면 생성 전체를 오류로 반환한다.
     try {
       const { selectCoverColors } = await import(module)
       const colorAnalysis = await selectCoverColors({ info })
@@ -364,7 +356,7 @@ async function buildAiDesign(info) {
         }
       } catch (blockColorErr) {
         const reason = String(blockColorErr.message || blockColorErr)
-        console.warn('[imprint-cover] selectBlockColors 실패, 기본 글자색으로 진행:', reason)
+        console.warn('[imprint-cover] selectBlockColors 실패, 표지 생성을 중단합니다:', reason)
         throw new Error(`블록별 색상 선택 실패: ${reason}`)
       }
     }
